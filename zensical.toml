@@ -1,0 +1,61 @@
+[project]
+site_name = "World Models"
+site_description = "Study notes for a 12-week undergraduate course on world models"
+extra_css = [
+  "stylesheets/extra.css",
+]
+extra_javascript = [
+  "javascripts/mathjax.js",
+  "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
+]
+nav = [
+  { "Home" = "index.md" },
+  { "Week 1: What Is a World Model?" = "week-1.md" },
+  { "Week 2: Probabilistic Foundations: Latent Variable and State-Space Models" = "week-2.md" },
+  { "Week 3: RL Primer and Learning Dynamics Models for Control" = "week-3.md" },
+  { "Week 4: Learning Behaviours in Imagination: The Dreamer Family" = "week-4.md" },
+  { "Week 5: Planning with Learned Models: MuZero and TD-MPC" = "week-5.md" },
+  { "Week 6: The Generative Toolkit: Tokenizers, Transformers and Diffusion" = "week-6.md" },
+  { "Week 7: Predicting in Representation Space: JEPA" = "week-7.md" },
+  { "Week 8: Video Generation as World Simulation" = "week-8.md" },
+  { "Week 9: Interactive Generated Environments: Playable World Models" = "week-9.md" },
+  { "Week 10: World Foundation Models for Physical AI" = "week-10.md" },
+  { "Week 11: World Models in Robotics and Autonomous Driving" = "week-11.md" },
+  { "Week 12: Do World Models Understand the World? Evaluation and Open Problems" = "week-12.md" }
+]
+
+[project.theme]
+features = [
+  "navigation.instant",
+  "navigation.tracking",
+  "navigation.sections",
+  "toc.follow",
+  "navigation.top",
+  "content.code.copy",
+]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc = { permalink = true }
+
+[project.markdown_extensions.pymdownx.arithmatex]
+generic = true
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+line_spans = "__span"
+pygments_lang_class = true
+
+[project.markdown_extensions.pymdownx.inlinehilite]
+
+[project.markdown_extensions.pymdownx.superfences]
+
+[project.markdown_extensions.pymdownx.details]
+
+[project.markdown_extensions.pymdownx.snippets]
+
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true

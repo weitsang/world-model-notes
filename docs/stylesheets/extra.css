@@ -1,0 +1,9 @@
+/*
+ * Keep the primary and secondary navigation rails unchanged.
+ * At desktop widths, enlarge only the flexible reading column by 20%.
+ */
+@media screen and (min-width: 76.25em) {
+  .md-main__inner.md-grid {
+    max-width: 68.4rem;
+  }
+}
