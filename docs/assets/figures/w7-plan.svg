@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" width="860" height="250" role="img" aria-labelledby="t-w7-plan d-w7-plan" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w7-plan">Planning towards a goal embedding</title>
+<desc id="d-w7-plan">The current frame and a goal image are encoded with the frozen encoder. For each candidate action sequence the action-conditioned predictor rolls the embedding forward; the candidate whose final embedding is closest to the goal embedding is refined by CEM, and its first action is executed before replanning.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="860" height="250" fill="#ffffff"/>
+<rect x="20" y="40" width="120" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="80.0" y="67.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">frame o<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<rect x="20" y="150" width="120" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="80.0" y="177.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">goal image</text>
+<rect x="175" y="40" width="90" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="220.0" y="67.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">e<tspan baseline-shift="sub" font-size="75%">φ</tspan></text>
+<rect x="175" y="150" width="90" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="220.0" y="177.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">e<tspan baseline-shift="sub" font-size="75%">φ</tspan></text>
+<line x1="140" y1="62" x2="175" y2="62" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<line x1="140" y1="172" x2="175" y2="172" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<rect x="310" y="40" width="90" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="355.0" y="67.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">ẑ<tspan baseline-shift="sub" font-size="75%">t+1</tspan></text>
+<line x1="265" y1="62" x2="310" y2="62" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="287.5" y="50" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<rect x="450" y="40" width="90" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="495.0" y="67.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">ẑ<tspan baseline-shift="sub" font-size="75%">t+2</tspan></text>
+<line x1="400" y1="62" x2="450" y2="62" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="425.0" y="50" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t+1</tspan></text>
+<rect x="590" y="40" width="90" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="635.0" y="67.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">ẑ<tspan baseline-shift="sub" font-size="75%">t+H</tspan></text>
+<line x1="540" y1="62" x2="590" y2="62" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="565.0" y="50" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">…</text>
+<text x="450" y="112" font-size="13" text-anchor="middle" fill="#c2410c" font-weight="normal">each orange arrow is one step of the predictor g<tspan baseline-shift="sub" font-size="75%">θ</tspan> given the next action</text>
+<rect x="590" y="150" width="90" height="44" rx="8" fill="#f5f7fa" stroke="#52606d" stroke-width="2"/>
+<text x="635.0" y="177.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">g</tspan></text>
+<line x1="265" y1="172" x2="590" y2="172" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<rect x="710" y="95" width="140" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="780.0" y="121.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">‖ẑ<tspan baseline-shift="sub" font-size="75%">t+H</tspan> − z<tspan baseline-shift="sub" font-size="75%">g</tspan>‖</text>
+<text x="780" y="160" font-size="13" text-anchor="middle" fill="#7c3aed" font-weight="normal">energy</text>
+<line x1="680" y1="62" x2="710" y2="105" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#head-purple)"/>
+<line x1="680" y1="172" x2="710" y2="130" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#head-purple)"/>
+<text x="430" y="230" font-size="14" text-anchor="middle" fill="#7c3aed" font-weight="normal">CEM searches over a<tspan baseline-shift="sub" font-size="75%">t:t+H</tspan>; execute the first action of the best plan, then replan</text>
+</svg>

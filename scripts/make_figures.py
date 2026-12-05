@@ -221,6 +221,68 @@ def week6():
     f.save()
 
 
+def week7():
+    f = Fig("w7-jepa", 880, 330, "Predicting pixels versus predicting embeddings",
+            "Left: a generative model encodes the context and predicts the target's pixels, so the loss "
+            "is measured in pixel space. Right: a joint-embedding predictive model encodes the context, "
+            "predicts the target's embedding, and compares it with the embedding produced by a slowly "
+            "updated target encoder that receives no gradient.")
+    f.text(210, 30, "Generative: predict pixels", 16, colour="#1f2937")
+    f.box(20, 60, 150, 44, "context x_c", "blue", size=15)
+    f.box(20, 150, 150, 44, "encoder", "teal", size=15)
+    f.box(20, 240, 150, 44, "decoder", "teal", size=15)
+    f.arrow(95, 104, 95, 150, "grey")
+    f.arrow(95, 194, 95, 240, "grey")
+    f.box(250, 240, 150, 44, "target x_t", "blue", size=15)
+    f.arrow(170, 262, 250, 262, "purple", label="pixel loss", lx=210, ly=250)
+    f.text(210, 310, "must predict every detail, even unpredictable ones", 14, colour="#6b7280")
+    f.path("M 440 40 L 440 300", "grey", head=False, width=1, dashed=True)
+    f.text(660, 30, "Joint-embedding: predict embeddings", 16, colour="#1f2937")
+    f.box(470, 60, 150, 44, "context x_c", "blue", size=15)
+    f.box(470, 150, 150, 44, "encoder e_φ", "teal", size=15)
+    f.box(470, 240, 150, 44, "predictor g_θ", "teal", size=15)
+    f.arrow(545, 104, 545, 150, "grey")
+    f.arrow(545, 194, 545, 240, "grey", label="z_c", lx=560, ly=222, anchor="start")
+    f.box(710, 60, 150, 44, "target x_t", "blue", size=15)
+    f.box(710, 150, 150, 44, "target encoder", "purple", size=15)
+    f.arrow(785, 104, 785, 150, "grey")
+    f.arrow(785, 194, 785, 240, "grey", label="no gradient", lx=775, ly=222, anchor="end")
+    f.box(710, 240, 150, 44, "z̄_t", "grey", size=15)
+    f.arrow(620, 262, 710, 262, "purple", label="loss", lx=665, ly=250)
+    f.path("M 620 172 L 710 172", "orange", dashed=True)
+    f.text(665, 140, "EMA copy", 13, colour="#c2410c")
+    f.text(665, 310, "the target encoder can drop what cannot be predicted", 14, colour="#6b7280")
+    f.save()
+
+    f = Fig("w7-plan", 860, 250, "Planning towards a goal embedding",
+            "The current frame and a goal image are encoded with the frozen encoder. For each candidate "
+            "action sequence the action-conditioned predictor rolls the embedding forward; the candidate "
+            "whose final embedding is closest to the goal embedding is refined by CEM, and its first "
+            "action is executed before replanning.")
+    f.box(20, 40, 120, 44, "frame o_t", "blue", size=15)
+    f.box(20, 150, 120, 44, "goal image", "blue", size=15)
+    f.box(175, 40, 90, 44, "e_φ", "teal", size=15)
+    f.box(175, 150, 90, 44, "e_φ", "teal", size=15)
+    f.arrow(140, 62, 175, 62, "grey")
+    f.arrow(140, 172, 175, 172, "grey")
+    xs = [310, 450, 590]
+    labs = ["ẑ_{t+1}", "ẑ_{t+2}", "ẑ_{t+H}"]
+    acts = ["a_t", "a_{t+1}", "…"]
+    starts = [265, 400, 540]
+    for x, lab, a, x0 in zip(xs, labs, acts, starts):
+        f.box(x, 40, 90, 44, lab, "teal", size=15)
+        f.arrow(x0, 62, x, 62, "orange", label=a, lx=(x0 + x) / 2, ly=50)
+    f.text(450, 112, "each orange arrow is one step of the predictor g_θ given the next action", 13, colour="#c2410c")
+    f.box(590, 150, 90, 44, "z_g", "grey", size=15)
+    f.arrow(265, 172, 590, 172, "grey")
+    f.box(710, 95, 140, 44, "‖ẑ_{t+H} − z_g‖", "purple", size=14)
+    f.text(780, 160, "energy", 13, colour="#7c3aed")
+    f.arrow(680, 62, 710, 105, "purple")
+    f.arrow(680, 172, 710, 130, "purple")
+    f.text(430, 230, "CEM searches over a_{t:t+H}; execute the first action of the best plan, then replan", 14, colour="#7c3aed")
+    f.save()
+
+
 if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or [n for n in dir() if n.startswith("week")]:
