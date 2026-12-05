@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-labelledby="t-w1-vmc d-w1-vmc" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w1-vmc">Representation, prediction and decision as separate modules</title>
+<desc id="d-w1-vmc">An observation is compressed by the vision module V into a latent z_t. The memory module M takes z_t, the action and its recurrent state h_t and predicts a distribution over z_{t+1}. The controller C maps z_t and h_t to an action. Only C is trained with reward.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="760" height="330" fill="#ffffff"/>
+<rect x="30" y="40" width="150" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="105.0" y="70.19999999999999" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">observation o<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<text x="105.0" y="90.99999999999999" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">96 × 96 image</text>
+<rect x="250" y="40" width="170" height="70" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="335.0" y="70.19999999999999" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">V: compress</text>
+<text x="335.0" y="90.99999999999999" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">image → z<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<rect x="250" y="170" width="170" height="80" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="335.0" y="205.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">M: predict</text>
+<text x="335.0" y="226.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">p(z<tspan baseline-shift="sub" font-size="75%">t+1</tspan> | z<tspan baseline-shift="sub" font-size="75%">t</tspan>, a<tspan baseline-shift="sub" font-size="75%">t</tspan>, h<tspan baseline-shift="sub" font-size="75%">t</tspan>)</text>
+<rect x="540" y="105" width="180" height="80" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="630.0" y="140.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">C: decide</text>
+<text x="630.0" y="161.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t</tspan> = W[z<tspan baseline-shift="sub" font-size="75%">t</tspan>; h<tspan baseline-shift="sub" font-size="75%">t</tspan>] + b</text>
+<line x1="180" y1="75" x2="250" y2="75" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="335" y1="110" x2="335" y2="170" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="355" y="145" font-size="14" text-anchor="start" fill="#0f766e" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="420" y1="75" x2="540" y2="125" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="480" y="88" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="420" y1="210" x2="540" y2="165" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="480" y="208" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">h<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<path d="M 630 185 L 630 290 L 300 290 L 300 252" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="465" y="312" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t</tspan> is fed back to M</text>
+<text x="130" y="205" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">trained by prediction</text>
+<text x="130" y="223" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">(no reward)</text>
+<text x="630" y="92" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">trained on reward</text>
+<text x="335" y="25" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">trained by reconstruction (no reward)</text>
+</svg>

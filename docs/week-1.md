@@ -4,484 +4,566 @@
 
 By the end of this week, you should be able to:
 
-- Define a world model as a learned transition model \(p(s' \mid s, a)\), optionally with reward and observation models.
-- Explain the trade-offs of model-based versus model-free RL: sample efficiency, compounding error and compute.
-- Describe the V-M-C (vision, memory, controller) decomposition.
-
+- Formulate a control task as a Markov decision process and identify the transition, reward and
+  observation that a world model must predict. *(apply)*
+- Compare model-free and model-based learning in terms of real experience, computation and the
+  errors each can make, and choose one for a stated constraint. *(analyse, evaluate)*
+- Explain why an agent that separates representation, prediction and decision can learn most of
+  its parameters without reward. *(understand)*
+- Diagnose model exploitation in a policy trained inside a learned model and propose a remedy.
+  *(analyse)*
 
 ## Scope and prerequisites
 
-Basic probability (conditional distributions) and the idea of a neural network trained by gradient
-descent. No reinforcement learning (RL) background is assumed this week: we introduce only the
-vocabulary needed to talk about agents and environments. Week 3 gives a fuller RL primer.
+This week assumes conditional probability and expectation, and the idea of a neural network
+trained by gradient descent. No reinforcement learning background is assumed: the vocabulary of
+agents, states, actions and rewards is introduced here, and Week 3 adds value functions. The
+symbols used throughout the course are listed on the [notation page](notation.md).
 
+## Before this week
 
-## Lecture plan (90 minutes)
+??? question "A die is rolled twice. Given that the first roll is 6, what is the probability that the sum is at least 10? How does the condition change the answer compared with not knowing the first roll?"
+    Given a first roll of 6, the sum is at least 10 when the second roll is 4, 5 or 6, so the
+    probability is \(3/6 = 1/2\). Without the condition, 6 of the 36 equally likely pairs have a sum
+    of at least 10, so the probability is \(1/6\). Conditioning on known information changes a
+    prediction; a world model is a conditional distribution of this kind.
 
-| Time | Topic |
-| ---: | --- |
-| 15 min | Why predict the world? Mental models, planning and sample efficiency |
-| 20 min | Agents, environments and Markov decision processes |
-| 20 min | Model-free versus model-based RL; Sutton's Dyna |
-| 25 min | Case study: World Models (V-M-C) on CarRacing |
-| 10 min | The modern landscape: agent, video and representation-space world models |
+??? question "A network is trained to predict tomorrow's temperature from today's. Why might its error on a day with an unusually extreme temperature be larger than its average test error?"
+    The network is fitted to the training distribution. An extreme day lies in a region with few
+    or no training examples, so nothing constrains the prediction there. The same issue appears
+    when a learned model is asked about situations that its training data did not cover.
 
+## Predicting the consequences of actions
 
-## Why predict the world? Mental models, planning and sample efficiency
+Before crossing a busy road, a person does not step out to see what happens. They imagine the
+cars moving, estimate whether they can reach the other side in time, and only then act. The
+decision uses an internal model of how the world responds to actions.
 
-Before you cross a busy road you do not step out and see what happens. You imagine the cars moving,
-estimate whether you can reach the other side in time, and only then act. You are running an
-internal simulation of the world and using it to choose an action. The psychologist Kenneth Craik
-proposed in 1943 that minds carry a "small-scale model" of external reality and of their own
-possible actions, which lets them try out alternatives before committing to one. The systems
-engineer Jay Forrester put it more bluntly: "The image of the world around us, which we carry in our
-head, is just a model."
-
-A **world model**, in machine learning, is a learned version of that idea: a model, fitted to data,
-that predicts how an environment will change in response to an agent's actions. Throughout the
-course we use the following working definition.
+A **world model** is a learned version of that idea: a model, fitted to data, that predicts how an
+environment changes in response to an agent's actions. The course uses the following working
+definition.
 
 !!! note "Working definition"
-    A world model is a learned approximation \(p_\theta(s_{t+1} \mid s_t, a_t)\) of an environment's
-    transition dynamics. It is often paired with a **reward model** \(r_\theta(s_t, a_t)\) and, when
-    the agent sees raw observations such as images instead of the true state, an **observation
-    model** that maps between observations \(o_t\) and a compact internal state.
+    A world model is a learned approximation \(p_\theta(s_{t+1} \mid s_t, a_t)\) of an
+    environment's transition dynamics. It is often paired with a **reward model**
+    \(\hat r_\theta(s_t, a_t)\) and, when the agent receives raw observations such as images
+    instead of the true state, with an **observation model** that relates observations \(o_t\) to a
+    compact internal state.
 
-Why would an agent want one? Three reasons recur all semester.
+![The agent can either act in the environment or query a learned world model with a candidate action.](assets/figures/w1-loop.svg)
 
-1. **Planning.** With a model, an agent can ask "what happens if I do \(a\)?" and compare several
-   answers before acting, as a chess player does when looking a few moves ahead.
-2. **Sample efficiency.** Real interaction is often slow, expensive or dangerous (a physical robot,
-   a car on a road, a patient). If a model can generate plausible experience, the agent can learn
-   from imagined data and needs far fewer real trials.
-3. **Generalisation and understanding.** A model that captures how the world works, not just which
-   action scored well last time, can in principle transfer to new goals in the same world. Whether
-   today's models actually achieve this is a question we return to in Week 12.
+Three uses of such a model recur all semester.
 
-The term "world model" now covers a wide family of systems: small networks that predict the next
-state of a simulated robot, large video generators that render a playable game frame by frame, and
-models that predict abstract representations instead of pixels. What unites them is the
-prediction of **what comes next, conditioned on what is done**.
+1. **Planning.** The agent asks "what happens if I take action \(a\)?" for several candidate
+   actions and compares the predicted outcomes before acting.
+2. **Learning from imagined experience.** Real interaction is often slow, expensive or dangerous
+   (a physical robot, a car on a road). If the model generates plausible experience, a policy can
+   be trained mostly on that experience and needs fewer real trials.
+3. **Reuse.** The dynamics of a world do not depend on the goal. A model that has learned how a
+   robot arm moves can be reused when the reward changes from "stack the blocks" to "sort the
+   blocks", whereas a policy trained for stacking cannot.
 
+??? note "Source: the idea of an internal model"
+    The proposal that minds carry a "small-scale model" of external reality, used to try out
+    alternatives before acting, is from K. Craik, *The Nature of Explanation* (Cambridge University
+    Press, 1943).
 
-## Agents, environments and Markov decision processes
+### States, actions and the Markov decision process
 
-To make the definition precise we need the standard language of sequential decision-making.
-
+To make the definition precise, the course uses the standard language of sequential decisions.
 An **agent** interacts with an **environment** in discrete time steps \(t = 0, 1, 2, \dots\). At
-each step the agent observes the state \(s_t\), chooses an action \(a_t\), receives a scalar
-reward \(r_t\), and the environment moves to a new state \(s_{t+1}\).
-
-This loop is formalised as a **Markov decision process** (MDP), a tuple \((\mathcal{S}, \mathcal{A}, P, R, \gamma)\):
+each step the agent is in state \(s_t\), chooses an action \(a_t\), receives a scalar reward
+\(r_t\), and the environment moves to a new state \(s_{t+1}\). This loop is a **Markov decision
+process** (MDP), a tuple \((\mathcal{S}, \mathcal{A}, P, R, \gamma)\):
 
 | Symbol | Meaning |
 | --- | --- |
-| \(\mathcal{S}\) | set of states |
-| \(\mathcal{A}\) | set of actions |
-| \(P(s' \mid s, a)\) | transition probability: the true dynamics of the world |
-| \(R(s, a)\) | expected immediate reward |
-| \(\gamma \in [0, 1)\) | discount factor that weighs future rewards less than immediate ones |
+| \(\mathcal{S}\), \(\mathcal{A}\) | the set of states and the set of actions |
+| \(P(s' \mid s, a)\) | transition distribution: the true dynamics of the environment |
+| \(R(s, a)\) | expected immediate reward for taking action \(a\) in state \(s\) |
+| \(\gamma \in [0, 1)\) | discount factor that weights later rewards less than earlier ones |
 
-The **Markov property** says the next state depends only on the current state and action, not on
-the rest of the history:
+The **Markov property** states that the next state depends only on the current state and action:
 
 \[
     P(s_{t+1} \mid s_t, a_t, s_{t-1}, a_{t-1}, \dots, s_0) = P(s_{t+1} \mid s_t, a_t).
 \]
 
-The agent's behaviour is a **policy** \(\pi(a \mid s)\), and its goal is to maximise the expected
+The property allows the transition to be random; it only says that older history adds no further
+information once \(s_t\) is known. Whether a description of the world is Markov depends on what
+the state contains. The position of a thrown ball alone is not Markov, because two balls at the
+same position can be moving in different directions; position together with velocity is.
+
+The agent's behaviour is a **policy** \(\pi(a \mid s)\). Its goal is to maximise the expected
 **discounted return**
 
 \[
-    J(\pi) = \mathbb{E}_{\pi, P}\left[\sum_{t=0}^{\infty} \gamma^t r_t\right].
+    J(\pi) = \mathbb{E}_{\pi, P}\!\left[\sum_{t=0}^{\infty} \gamma^t r_t\right].
 \]
 
-In this language a world model is simply a learned estimate \(\hat P\) of \(P\), possibly with a
-learned \(\hat R\). The true \(P\) is unknown to the agent; it can only sample from it by acting.
+The discount \(\gamma\) keeps the infinite sum finite when rewards are bounded, and it sets how far
+ahead the agent effectively looks: a reward \(k\) steps away is multiplied by \(\gamma^k\). In this
+language, a world model is a learned estimate \(\hat P\) of \(P\), often with a learned reward
+\(\hat r_\theta\). The true \(P\) is unknown to the agent, which can only sample from it by acting.
 
-!!! example "Worked example: CarRacing"
-    In Gymnasium's `CarRacing-v3` the agent sees a \(96 \times 96\) RGB top-down image of a car on a
-    randomly generated track. The action is a 3-vector (steering, gas, brake). The reward is
-    \(-0.1\) per frame plus \(+1000/N\) for each of the \(N\) track tiles visited, so driving fast
-    around the whole track earns about 900. A world model for this task must predict the next
-    image (or a compressed summary of it) given the current one and the steering command.
+!!! example "Worked example: what the model must predict in CarRacing"
+    In Gymnasium's `CarRacing-v3` task the agent sees a \(96 \times 96\) colour image of a car on a
+    randomly generated track, seen from above. The action is a vector of three numbers (steering,
+    gas, brake). The reward is \(-0.1\) per frame plus \(1000/N\) for each of the \(N\) track tiles
+    visited, so a car that covers the whole track in 1000 frames earns
+    \(1000 - 0.1 \times 1000 = 900\).
 
-**Observations versus states.** In CarRacing the agent does not receive the true state (car
-position, velocity, track geometry) as numbers; it sees pixels. A single frame does not even show
-the car's velocity. Formally this is a **partially observable** MDP (POMDP): the agent receives an
-observation \(o_t\) generated from the hidden state, and must infer what it needs from the history
-of observations. This is why most world models in this course contain two parts: an encoder that
-compresses observations into a latent state, and a dynamics model that predicts how that latent
-state evolves. Week 2 makes this precise.
+    - **Transition.** The model must predict the next image (or a compact summary of it) from the
+      current one and the action.
+    - **Reward.** The reward depends on which tiles are newly visited, which the model can infer
+      from the predicted images.
+    - **What one image does not contain.** A single frame shows where the car is but not how fast
+      it is moving. Two frames taken \(\Delta t\) apart show a displacement, from which a speed
+      can be estimated.
 
+### Observations are not states
 
-## Model-free versus model-based RL; Sutton's Dyna
+The last point of the worked example is general. In CarRacing the agent does not receive the
+car's position, velocity or the track geometry as numbers; it receives pixels, and one frame does
+not determine the velocity. Such a task is a **partially observable** MDP (POMDP): the agent
+receives an observation \(o_t\) generated from the hidden state and must infer what it needs from
+the history of observations.
 
-There are two broad ways to learn a good policy.
+This is why most world models in the course have two parts:
 
-**Model-free RL** learns a policy or value function directly from real experience, without ever
-representing \(P\). Q-learning, DQN, policy gradient and PPO are model-free. They are simple and
-make no assumptions about the dynamics, but they typically need a very large number of environment
-interactions.
+- an **encoder** that maps observations, or a short history of them, to a learned **latent state**
+  \(z_t\); and
+- a **dynamics model** that predicts how the latent state changes under actions.
 
-**Model-based RL** first learns a model \(\hat P\) (and \(\hat R\)) from experience, then uses it,
-either to **plan** (search over action sequences in the model) or to **generate synthetic
-experience** that trains a policy.
+The latent state is not the true state \(s_t\). It is whatever internal summary lets the model
+predict well. Week 2 shows how to learn it.
+
+## Model-free and model-based learning
+
+There are two broad ways to obtain a good policy.
+
+**Model-free** methods learn a policy or a value function directly from real experience and never
+represent \(P\). Q-learning, policy gradient methods and their deep-learning versions are
+model-free. They make no assumptions about the dynamics, but they usually need a very large number
+of real interactions.
+
+**Model-based** methods first learn \(\hat P\) (and \(\hat r_\theta\)) from experience, then use
+the model either to **plan**, by searching over actions inside the model, or to **generate
+synthetic experience** on which a policy is trained.
 
 | | Model-free | Model-based |
 | --- | --- | --- |
-| What is learned | Policy and/or value function | Dynamics (and reward) model, plus a policy, value or planner |
-| Real samples needed | Many | Usually far fewer |
-| Compute per real step | Low | Higher: model training, planning or imagined rollouts |
-| Main failure mode | Slow learning, high variance | **Model bias**: the policy exploits model errors |
-| Reusing knowledge for a new reward | Hard | Easier: the dynamics are shared |
+| What is learned | a policy and/or a value function | a dynamics and reward model, plus a policy, value function or planner |
+| Real experience needed | a large amount | usually much less |
+| Computation per real step | low | higher: model training, planning or imagined rollouts |
+| Characteristic error | slow, high-variance learning | **model bias**: the policy is optimised for the model, not for the world |
+| When the reward changes | relearn from scratch | the dynamics model can be reused |
 
-The central risk of model-based RL is **compounding error**. A one-step model with a small error
-\(\epsilon\) per step is fed its own predictions during a multi-step rollout, so errors feed back
-and grow with the horizon. A policy optimised inside an imperfect model will also seek out places
-where the model is wrong in its favour, a phenomenon called **model exploitation**. Much of Weeks
-3–5 is about techniques that keep these problems under control.
+The choice is a trade between two resources. When real experience is cheap and computation is
+limited (a fast simulator), model-free learning is often simpler. When real experience is
+expensive and computation is available (a physical robot), a model is worth its cost.
 
-### Dyna: learning, planning and acting in one loop
+### Learning, planning and acting in one loop
 
-Richard Sutton's **Dyna** architecture (1991) is the simplest complete model-based agent and the
-ancestor of many modern ones. It interleaves three processes:
+The simplest complete model-based agent interleaves three processes at every real step:
 
-1. **Act** in the real environment and observe \((s, a, r, s')\).
-2. **Learn** from that real transition: update the value function (direct RL) *and* update the
-   model.
-3. **Plan**: sample \(k\) previously seen state-action pairs, ask the model what happens, and apply
-   the same value update to these simulated transitions.
+1. **Act** in the environment and observe a transition \((s, a, r, s')\).
+2. **Learn** from it twice: update the value estimates as a model-free agent would (the *direct*
+   update), and store or fit the transition in the model.
+3. **Plan**: draw \(k\) state-action pairs seen before, ask the model what happens, and apply the
+   same value update to these simulated transitions.
 
-The planning step costs only computation, so with \(k\) planning steps per real step the agent
-squeezes much more learning out of each real interaction.
+This loop is called **Dyna**; with Q-learning as the value update it is **Dyna-Q**. Planning costs
+only computation, so with \(k\) planning updates per real step, each real transition is used many
+times. The [runnable example](#runnable-example-dyna-q-on-a-maze) below measures the effect.
 
-```python
-import random
-from collections import defaultdict
+??? note "Source: Dyna"
+    R. S. Sutton, "Dyna, an integrated architecture for learning, planning, and reacting", *ACM
+    SIGART Bulletin* 2(4), 1991, [doi:10.1145/122344.122377](https://doi.org/10.1145/122344.122377).
+    The maze in the runnable example is Example 8.1 of Sutton and Barto, *Reinforcement Learning:
+    An Introduction*, 2nd edition, 2018.
 
-Q = defaultdict(float)          # Q[(s, a)]
-model = {}                      # model[(s, a)] = (r, s_next)  (deterministic world)
+### Model bias and model exploitation
 
-def q_update(s, a, r, s2, actions, alpha=0.1, gamma=0.95):
-    best_next = max(Q[(s2, b)] for b in actions)
-    Q[(s, a)] += alpha * (r + gamma * best_next - Q[(s, a)])
+A learned model is wrong in places, usually where the data is thin. A planner or policy optimised
+inside the model does not merely suffer from these errors at random: it **seeks them out**. If the
+model wrongly predicts that driving into a wall yields a high reward, an optimiser that searches
+for high predicted reward will find that action. This is **model exploitation**. It explains why a
+model with a small average error can still produce a poor policy: the average is taken over the
+data, while the optimiser visits the states where the model is worst. Weeks 3 to 5 develop the
+main remedies: representing the model's uncertainty, replanning after every real step, and keeping
+imagined rollouts short.
 
-def dyna_q_step(env, s, actions, k=10, eps=0.1):
-    a = random.choice(actions) if random.random() < eps else max(actions, key=lambda b: Q[(s, b)])
-    s2, r = env.step(s, a)                    # 1. act in the real world
-    q_update(s, a, r, s2, actions)            # 2a. direct RL
-    model[(s, a)] = (r, s2)                   # 2b. model learning
-    for _ in range(k):                        # 3. planning with the model
-        (ps, pa), (pr, ps2) = random.choice(list(model.items()))
-        q_update(ps, pa, pr, ps2, actions)
-    return s2
-```
+## Separating representation, prediction and decision
 
-On a small grid-world maze, Sutton and Barto (*Reinforcement Learning: An Introduction*, Chapter 8)
-show that Dyna-Q with even a few planning steps per real step finds the goal in a small fraction of
-the episodes that plain Q-learning needs. The tabular model above is exact for a deterministic
-world. The research question for this course is what replaces the lookup table when states are
-images, dynamics are stochastic, and the world is too large to enumerate.
+A 2018 agent for CarRacing made the two-part structure explicit and added a third part. It is
+known as the V-M-C design, after its three modules.
 
+![The V module compresses each image, the M module predicts the next latent, and the small C module chooses actions.](assets/figures/w1-vmc.svg)
 
-## Case study: World Models (V-M-C) on CarRacing
+- **V (vision)** is a variational autoencoder (Week 2) that compresses each frame into a latent
+  vector \(z_t\) of 32 numbers. It is trained only to reconstruct frames.
+- **M (memory)** is a recurrent network with hidden state \(h_t\). Given \(z_t\), the action
+  \(a_t\) and \(h_t\), it outputs a probability distribution over the next latent \(z_{t+1}\): a
+  mixture of five Gaussians, so that it can represent several possible futures, such as "the track
+  turns left" and "the track turns right", without averaging them into one blurred prediction.
+- **C (controller)** is a single linear layer, \(a_t = W [z_t; h_t] + b\), that maps the
+  concatenated latent and hidden state to an action. It has 867 parameters and is trained to
+  maximise reward with an evolution strategy, a gradient-free optimiser.
 
-Ha and Schmidhuber's 2018 paper *World Models* revived the term and showed that a compact learned
-model can be used to train a controller for a pixel-based task. Its architecture has three
-components.
+Training proceeds in stages: collect 10,000 episodes with a random policy, train V on all frames,
+train M to predict the next latent, and finally optimise C on reward.
 
-```text
-         o_t (96x96 image)
-              │
-         ┌────▼────┐
-         │  V: VAE │  encoder: image → latent z_t (32-d)
-         └────┬────┘
-              │ z_t
-   ┌──────────▼───────────┐
-   │  M: MDN-RNN (LSTM)   │  predicts p(z_{t+1} | a_t, z_t, h_t)
-   └──────────┬───────────┘
-              │ h_t
-         ┌────▼────┐
-         │  C      │  a_t = W_c [z_t, h_t] + b_c
-         └─────────┘
-```
+The design choice that matters is that **only C sees reward, and C is tiny**. Almost all
+parameters are in V and M, which learn from prediction alone. Prediction provides a learning
+signal at every pixel of every frame, whereas reward provides one number per step. A
+representation learned this way is also independent of the task: a new reward needs a new C, not a
+new V or M.
 
-- **V (vision)** is a variational autoencoder (VAE) that compresses each frame into a 32-dimensional
-  latent vector \(z_t\). It is trained only to reconstruct frames. (VAEs are the main topic of
-  Week 2.)
-- **M (memory)** is a recurrent network (an LSTM with 256 hidden units) with a **mixture density
-  network** output. Given \(z_t\), the action \(a_t\) and its hidden state \(h_t\), it outputs a
-  mixture of 5 Gaussians for the next latent \(z_{t+1}\). The mixture lets it represent several
-  possible futures, for example "the track turns left" or "the track turns right".
-- **C (controller)** is deliberately tiny: a single linear layer
-  \(a_t = W_c [z_t; h_t] + b_c\) with 867 parameters, trained with the evolution strategy CMA-ES to
-  maximise reward.
+!!! example "Worked example: what the memory state adds"
+    The study compared controllers that receive different inputs. A controller that sees only
+    \(z_t\) cannot read the car's velocity or the upcoming curve from one frame and drives
+    erratically. A controller that also receives \(h_t\) gets a summary of recent frames, from
+    which velocity and the shape of the track ahead can be inferred, and its score rises above the
+    900 needed to complete the track. The comparison isolates one fact: \(h_t\) carries
+    information that a single observation lacks, which is the partial observability of the task.
 
-Training happens in stages:
+??? note "Source: the V-M-C design"
+    D. Ha and J. Schmidhuber, "World Models" (also "Recurrent World Models Facilitate Policy
+    Evolution"), NeurIPS 2018, [arXiv:1803.10122](https://arxiv.org/abs/1803.10122). The
+    controller is trained with CMA-ES. On CarRacing the authors report \(632 \pm 251\) with \(z_t\)
+    only and \(906 \pm 21\) with \(z_t\) and \(h_t\), over 100 trials.
 
-1. Collect 10,000 rollouts with a random policy.
-2. Train V on all collected frames.
-3. Train M to predict \(z_{t+1}\) from \((z_t, a_t, h_t)\).
-4. Optimise C with CMA-ES, using reward from the environment.
+### Training inside the model, and how it fails
 
-The key design choice is that **only C sees reward**, and C is small. Almost all of the parameters
-live in V and M, which learn from prediction alone and need no reward signal.
+In a second experiment, on the VizDoom task "Take Cover" (dodge fireballs for as long as possible),
+M was also trained to predict whether the agent dies, and C was trained **entirely on rollouts
+generated by M**, never touching the real game. The finished controller was then run in the real
+game.
 
-**Results.** With V alone (a linear controller on \(z_t\)) the agent scores \(632 \pm 251\) on
-CarRacing. Adding M's hidden state \(h_t\), which summarises the past and encodes expectations about
-the future, raises this to \(906 \pm 21\) over 100 trials, above the 900 threshold Gym used for
-"solved". The memory state gives the controller information a single frame cannot, such as
-velocity and the upcoming shape of the track.
+The result shows model exploitation directly. M samples the next latent from its mixture with a
+**temperature** \(\tau\) that scales the randomness of the sample. At low temperature the generated
+game is nearly deterministic, and the controller found action sequences for which M predicts that
+fireballs disappear, sequences that do nothing of the kind in the real game. Its score inside the
+model was high and its score in the real game was poor. At a higher temperature, the generated
+game is more random; an action sequence that exploits one specific error of M no longer works
+reliably, so the controller learns behaviour that also works in the real game.
 
-**Learning inside the dream.** In a second experiment (VizDoom "Take Cover", where the agent must
-dodge fireballs) the controller is trained *entirely inside M*: M also predicts whether the agent
-dies, and C is optimised on rollouts that M generates, never touching the real game. The paper
-found that the controller learned to exploit flaws in the model, for example finding action
-sequences that made fireballs disappear in the dream. Raising the sampling **temperature** \(\tau\)
-of M's mixture output made the dream more random and harder to exploit; at \(\tau = 1.15\) the
-dream-trained policy survived about 1,092 steps on average in the real game, compared with about
-196 steps at \(\tau = 0.5\), where it had learned to exploit a too-predictable dream.
+!!! tip "Three ideas that recur in later weeks"
+    - Separate **representation**, **prediction** and **decision**.
+    - Most of the learning can be **self-supervised**; reward is needed only for the decision part.
+    - A policy optimised inside a learned model will **exploit its errors** unless the model's
+      uncertainty is represented.
 
-!!! tip "Takeaways from the case study"
-    - Separate **representation** (V), **prediction** (M) and **decision** (C).
-    - Most learning can be self-supervised; reward is only needed for the small decision part.
-    - A policy trained in a learned model will exploit its errors unless you add uncertainty.
-    These three ideas reappear in Dreamer (Week 4), MuZero (Week 5) and the generative models of
-    Weeks 6–10.
+??? note "Source: training inside the model"
+    Same paper as above. In VizDoom the authors report an average survival of about 1,092 time
+    steps in the real game for a controller trained in the model at \(\tau = 1.15\), compared with
+    about 196 at \(\tau = 0.5\), and about 210 for a random policy.
 
+## Three families of world models
 
-## The modern landscape: agent, video and representation-space world models
+Since 2018 the field has developed in three directions, which the course follows in turn.
 
-Since 2018 the field has branched in three directions. This course follows them in order.
-
-| Family | What it predicts | Main use | Examples (week) |
+| Family | What is predicted | Main use | Weeks |
 | --- | --- | --- | --- |
-| **Agent world models** | Compact latent states, rewards, values | Training or planning for a specific agent | PETS, MBPO (3); Dreamer (4); MuZero, TD-MPC (5) |
-| **Video (generative) world models** | Future frames, conditioned on actions or text | General-purpose simulators, playable environments, synthetic data | IRIS, DIAMOND (6); UniSim (8); Genie, GameNGen (9); Cosmos (10) |
-| **Representation-space world models** | Future *embeddings*, not pixels | Learning abstract, predictive features; planning | I-JEPA, V-JEPA 2, DINO-WM (7) |
+| **Agent world models** | compact latent states, rewards, values | training or planning for one agent | 2–5 |
+| **Generative (video) world models** | future frames, conditioned on actions or text | simulators for people, policies and synthetic data | 6, 8–11 |
+| **Representation-space world models** | future embeddings, not pixels | learning predictive features; planning to a goal | 7 |
 
-LeCun's 2022 position paper *A Path Towards Autonomous Machine Intelligence* argues that
-predicting every pixel is wasteful because much of the world is unpredictable detail (leaves
-moving, textures), and proposes predicting in an abstract representation space instead. The video
-world model camp argues the opposite: large generative models trained on enough video may learn
-much of physics as a by-product of rendering it. Weeks 7, 8 and 12 examine this debate with
-evidence.
+The families disagree on one central question. One view holds that predicting every pixel wastes
+capacity, because much of a scene (moving leaves, texture) is unpredictable and irrelevant to
+decisions, and that a model should predict in an abstract representation space instead. The
+opposing view holds that a large enough generative model trained on enough video learns much of
+the structure of the world as a by-product of rendering it. Weeks 7, 8 and 12 examine the evidence.
 
-Regardless of family, the same questions recur and give the course its threads:
+??? note "Source: the representation-space position"
+    Y. LeCun, "A Path Towards Autonomous Machine Intelligence", position paper, 2022,
+    [OpenReview](https://openreview.net/forum?id=BZ5a1r-kVsf).
+
+Whatever the family, four questions organise the course:
 
 - **What is the state?** Raw pixels, a learned latent, discrete tokens or an embedding?
-- **What is predicted?** Next observation, next latent, reward, value, or only what planning needs?
-- **How is it used?** Planning by search, training a policy in imagination, or as a simulator for
-  humans and other systems?
-- **How do we know it is right?** Prediction error, downstream task reward, or tests of physical
-  understanding?
+- **What is predicted?** The next observation, the next latent, reward and value, or only what
+  planning needs?
+- **How is it used?** Search at decision time, training a policy in imagination, or simulation for
+  people and other systems?
+- **How is it checked?** Prediction error, the return of a policy that uses it, or targeted tests
+  of what it has learned?
 
+## Runnable example: Dyna-Q on a maze
 
-## Key equation
-
-A world model approximates the environment's transition distribution
-
-\[
-    p_\theta(s_{t+1} \mid s_t, a_t) \approx p(s_{t+1} \mid s_t, a_t),
-\]
-
-so that an agent can ask "what happens if I take action \(a_t\)?" without acting in the real
-environment. Rolling the model forward under a policy gives an imagined trajectory with
-probability
-
-\[
-    p_\theta(s_{1:H} \mid s_0, \pi) = \prod_{t=0}^{H-1} \pi(a_t \mid s_t)\, p_\theta(s_{t+1} \mid s_t, a_t),
-\]
-
-and any per-step error in \(p_\theta\) is compounded across the \(H\) factors.
-
-
-## Code sketch
-
-The environment loop below is the interface every agent in this course uses. A model-based agent
-replaces `env.step` with a learned model when it wants to imagine.
+The program below is runnable with NumPy alone:
+[week1_dyna_q.py](examples/week1_dyna_q.py). It runs Dyna-Q on a \(6 \times 9\) maze with
+\(k = 0\) (plain Q-learning), \(5\) and \(50\) planning updates per real step, and averages 20
+independent runs.
 
 ```python
-import gymnasium as gym   # pip install "gymnasium[box2d]"
-
-env = gym.make("CarRacing-v3")
-obs, info = env.reset(seed=0)
-dataset = []
-for t in range(1000):
-    action = env.action_space.sample()                 # random policy, as in step 1 of V-M-C
-    next_obs, reward, terminated, truncated, info = env.step(action)
-    dataset.append((obs, action, reward, next_obs))    # transitions to train V and M
-    obs = next_obs
-    if terminated or truncated:
-        obs, info = env.reset()
-env.close()
+--8<-- "week1_dyna_q.py"
 ```
 
+Output:
 
-## Open source tools
+```text
+planning steps | steps in episode 2 | total real steps over 50 episodes
+             0 |                470 |       4801
+             5 |                173 |       1899
+            50 |                 40 |       1751
+```
 
-- [Gymnasium](https://gymnasium.farama.org/): environments used throughout the course (`CarRacing-v3`, `CartPole`).
-- [worldmodels.github.io](https://worldmodels.github.io/): interactive demo page for the World Models paper, including a playable "dream" of CarRacing and VizDoom running in the browser.
+In the first episode all three agents wander until they reach the goal by chance, because every
+value estimate is zero and planning has nothing to propagate. Once the goal has been reached, the
+model contains a chain of stored transitions leading to it, and each planning update moves value
+one step further back along that chain. With \(k = 50\) the value reaches the start within the
+second episode; without planning, the same propagation requires repeated real visits. The shortest
+path has 14 steps, so 50 episodes cannot take fewer than 700 real steps; with \(k = 50\) most of
+the remaining steps are spent in the first episode.
 
+## Practice problems
+
+??? question "Problem 1: a changing maze"
+    After the Dyna-Q agent with \(k = 50\) has learned the maze, a wall is added that blocks its
+    learned route, and a new opening appears elsewhere.
+
+    1. Predict how the agent's episode lengths change in the next few episodes, and explain the
+       prediction using what the tabular model stores.
+    2. Modify `week1_dyna_q.py` to test the prediction (move one wall after episode 25).
+    3. Propose one change to the planning step that would help the agent discover the new
+       opening, and state the cost of that change.
+
+    *Hint.* The model stores the last observed outcome of each state-action pair. Pairs that are
+    not visited again are never corrected.
+
+??? question "Problem 2: choosing an approach"
+    A laboratory has one robot arm. Each real trial takes two minutes and wears the gripper; a GPU
+    is available around the clock. A second laboratory has a fast physics simulator of its arm
+    that runs ten thousand trials per minute on one CPU core.
+
+    For each laboratory, argue for model-free or model-based learning. State which resource is
+    scarce in each case, and name the failure that the chosen approach is most exposed to.
 
 ## Summary
 
-- A world model is a learned approximation of how the environment changes in response to actions,
-  \(p_\theta(s_{t+1} \mid s_t, a_t)\), often with reward and observation models.
-- The MDP gives the vocabulary: states, actions, transition probabilities, rewards, discount and
-  policy. With image observations the problem becomes partially observable, so world models
-  usually learn a latent state.
-- Model-based RL trades extra computation for fewer real interactions, but suffers from model bias,
-  compounding error and model exploitation.
-- Dyna interleaves acting, model learning and planning, and is the template for many modern agents.
-- The 2018 World Models paper splits the agent into V (VAE), M (MDN-RNN) and C (a small linear
-  controller), trains V and M without reward, and shows both the promise and the exploitation risk
-  of training in a dream.
-- Modern world models fall into agent, video and representation-space families, which the rest of
-  the course follows in turn.
-
+- A world model is a learned approximation of how an environment changes in response to actions,
+  \(p_\theta(s_{t+1} \mid s_t, a_t)\), often with a reward model and an observation model.
+- The Markov decision process gives the vocabulary of states, actions, transitions, rewards,
+  discount and policy. With image observations the task is partially observable, so world models
+  learn a latent state from observations.
+- Model-based learning uses computation to save real experience. Its characteristic error is model
+  bias, and an optimiser inside the model actively exploits the model's errors.
+- Dyna interleaves acting, model learning and planning; each planning update reuses stored
+  experience.
+- Separating representation, prediction and decision lets almost all parameters learn without
+  reward. Training a policy entirely inside the model works only when the model's uncertainty
+  prevents the policy from exploiting specific errors.
+- World models fall into agent, generative and representation-space families, which the course
+  follows in turn.
 
 ## Check your understanding
 
 ??? question "What does a world model let an agent do that a model-free policy cannot?"
-    It lets the agent simulate the consequences of actions before taking them, so it can plan or train its policy on imagined experience instead of only real interactions.
+    It lets the agent predict the consequences of an action before taking it, so the agent can
+    compare actions by planning, or train a policy on imagined experience instead of only on real
+    interaction.
 
-??? question "In the V-M-C design, which component is trained with reward?"
-    Only the small controller C. The vision model V and memory model M are trained without reward, by reconstruction and next-latent prediction.
+??? question "In the V-M-C design, which module would need to be retrained if the task's reward changed, and why?"
+    Only the controller C. The vision module V and the memory module M were trained to reconstruct
+    and predict, without reward, so they still describe the same environment.
 
-??? question "Why is CarRacing from pixels a partially observable problem?"
-    A single frame does not show quantities such as the car's velocity, so the agent must infer them from a history of frames. In V-M-C, the hidden state of M carries this history.
-
+??? question "Why is driving from single images a partially observable problem?"
+    One image shows positions but not velocities, so the observation does not determine the state.
+    The agent must infer velocity from a history of images, which in the V-M-C design is carried by
+    the recurrent state \(h_t\).
 
 ## Quiz
 
-Ten multiple-choice questions. Choose the single best answer, then expand the answer box to check.
+Ten multiple-choice questions. Choose the single best answer, then expand the answer box to check
+your reasoning against the feedback for every option.
 
-**Q1.** Which of the following best describes a world model in the sense used in this course?
+**Q1.** A warehouse robot logs camera images and motor commands. Four networks are trained on the logs. Which one is a world model in the sense of this course?
 
-- A. A policy network that maps observations directly to actions
-- B. A learned model that predicts how the environment's state changes in response to an action
-- C. A value function that predicts the expected return from each state
-- D. A dataset of real transitions collected by an agent
-
-??? success "Answer"
-    **B.** A world model approximates \(p(s_{t+1} \mid s_t, a_t)\). A policy (A) and a value
-    function (C) are what model-free methods learn; a dataset (D) is what a world model is trained
-    on, not the model itself.
-
-**Q2.** The Markov property states that:
-
-- A. The reward depends only on the action, not the state
-- B. The policy must be deterministic
-- C. Given the current state and action, the next state is independent of the earlier history
-- D. The environment's transitions are deterministic
+- A. A network that takes the current image and a motor command and predicts the next image
+- B. A network that takes the current image and outputs the motor command the operator chose
+- C. A network that takes the current image and predicts the total future reward of the shift
+- D. A network that takes the current image and labels which shelf the robot is facing
 
 ??? success "Answer"
-    **C.** \(P(s_{t+1} \mid s_t, a_t, s_{t-1}, \dots) = P(s_{t+1} \mid s_t, a_t)\). The property
-    allows stochastic transitions (so D is wrong) and says nothing about the form of the reward (A)
-    or the policy (B).
+    **A.** A world model predicts how the environment changes in response to an action, which
+    requires the action as an input and a future observation or state as the output.
 
-**Q3.** What role does the discount factor \(\gamma \in [0, 1)\) play in the return \(\sum_t \gamma^t r_t\)?
+    - B: This is a policy learned by imitation. It maps states to actions and says nothing about
+      what the action will cause.
+    - C: This is a value function. It summarises future reward but cannot answer "what happens if
+      the robot does something different?".
+    - D: This is a perception model of the present. It neither takes an action nor predicts the
+      future.
 
-- A. It weights rewards further in the future less than immediate rewards and keeps the infinite sum finite
-- B. It sets the probability that the episode ends at each step, which is its only interpretation
-- C. It scales the learning rate of the value function
-- D. It controls how much exploration the policy does
+**Q2.** A robot must catch balls thrown towards it. Which choice of state makes the catching task Markov?
 
-??? success "Answer"
-    **A.** With bounded rewards and \(\gamma < 1\) the discounted sum converges, and later rewards
-    count less. A probability-of-termination reading is one *possible* interpretation, but not the
-    only one (B). It is unrelated to learning rates (C) or exploration (D).
-
-**Q4.** An agent sees only \(96 \times 96\) images in CarRacing and cannot read the car's velocity from a single frame. Formally, this makes the task:
-
-- A. A deterministic MDP
-- B. A bandit problem
-- C. A supervised learning problem
-- D. A partially observable MDP
+- A. The ball's position in the current frame only
+- B. The full image of the current frame only
+- C. The ball's current position and velocity
+- D. The total reward collected so far
 
 ??? success "Answer"
-    **D.** The observation does not determine the full state, so the problem is partially
-    observable. A bandit (B) has no state transitions; nothing in the task makes it deterministic
-    (A) or turns it into labelled supervised learning (C).
+    **C.** Position and velocity together determine where the ball goes next (under gravity), so
+    older history adds no information. That is the Markov property.
 
-**Q5.** Compared with model-free RL, model-based RL usually:
+    - A: Two balls at the same position can be moving differently, so position alone does not
+      determine the next state.
+    - B: A single image still shows only positions. More pixels do not supply the missing velocity.
+    - D: The reward history describes past success, not the ball's motion, so it does not help
+      predict the next state.
 
-- A. Needs more real environment interactions but less computation
-- B. Needs fewer real environment interactions but more computation per real step
-- C. Needs the same number of interactions but cannot handle stochastic environments
-- D. Avoids any risk of bias because the model is learned from real data
+**Q3.** An agent can take a reward of 1 now, or a reward of 10 exactly five steps later (and nothing in between). Agent X uses \(\gamma = 0.5\) and agent Y uses \(\gamma = 0.99\). Which prediction follows from the discounted return?
 
-??? success "Answer"
-    **B.** The model lets the agent learn from imagined or planned experience, saving real samples
-    at the cost of training the model and planning. Stochastic environments can be modelled (C), and
-    learned models do introduce bias (D).
-
-**Q6.** A one-step dynamics model has a small prediction error. Why can a 50-step rollout from it be very inaccurate?
-
-- A. Each prediction is fed back as the next input, so errors accumulate over the horizon
-- B. The model is retrained after every step of the rollout
-- C. Discounting multiplies the error by \(\gamma^{50}\)
-- D. Rollouts always use a random policy
+- A. X takes the reward now, while Y waits for the later reward
+- B. Both agents wait, because 10 is larger than 1
+- C. Both agents take the reward now, because discounting favours it
+- D. X waits for the later reward, while Y takes the reward now
 
 ??? success "Answer"
-    **A.** This is compounding error: the model is evaluated on its own (slightly wrong) outputs,
-    which drift away from the data it was trained on. Discounting (C) shrinks, rather than grows,
-    later terms, and the other options do not describe how rollouts work.
+    **A.** The later reward is worth \(10 \times 0.5^5 \approx 0.31\) to X, which is less than 1, and
+    \(10 \times 0.99^5 \approx 9.5\) to Y, which is more than 1.
 
-**Q7.** In Dyna-Q, what happens during the planning step?
+    - B: This ignores discounting. The comparison is between discounted values, not raw rewards.
+    - C: Discounting reduces later rewards but does not always make them smaller than an earlier,
+      smaller reward; the size of \(\gamma\) decides.
+    - D: This reverses the role of \(\gamma\). A smaller discount factor shortens the agent's
+      effective horizon.
 
-- A. The agent takes extra actions in the real environment
-- B. The agent retrains its model from scratch
-- C. The agent performs a tree search to choose the next real action
-- D. The agent applies Q-learning updates to transitions simulated by its learned model
+**Q4.** An agent plays a bat-and-ball game from single screen images and often moves the wrong way. Which explanation is best supported?
 
-??? success "Answer"
-    **D.** Planning in Dyna means replaying model-generated transitions through the same value
-    update used for real ones. No real actions are taken (A), the model is updated incrementally
-    (B), and Dyna-Q does not do tree search (C).
-
-**Q8.** In Ha and Schmidhuber's V-M-C architecture, which component is the only one trained using the reward signal?
-
-- A. V, the variational autoencoder
-- B. M, the MDN-RNN
-- C. C, the controller
-- D. All three are trained end-to-end on reward
+- A. The reward arrives only when a point is won, so it is too sparse to learn from
+- B. One image shows where the ball is but not which way it is moving
+- C. The set of bat movements is too large for a policy to learn
+- D. The game's transitions are random, so no policy can do better
 
 ??? success "Answer"
-    **C.** C is a small linear map trained with CMA-ES on reward. V is trained by reconstruction
-    and M by next-latent prediction, neither of which needs reward.
+    **B.** Moving the wrong way is what happens when the direction of the ball is unknown. A single
+    frame does not contain velocity, so the task is partially observable from one image.
 
-**Q9.** Why does M in the World Models paper output a mixture of Gaussians over \(z_{t+1}\) rather than a single prediction?
+    - A: Sparse reward slows learning in general, but it does not explain a specific confusion
+      about direction that a second frame would resolve.
+    - C: A bat usually has a handful of moves, and the size of the action set would not cause
+      systematic wrong-way movement.
+    - D: Random transitions limit the best achievable score, but the ball's motion in such games is
+      largely predictable once its velocity is known.
 
-- A. To reduce the number of parameters in the controller
-- B. To represent several distinct possible futures, such as different track turns or enemy actions
-- C. Because a VAE latent can only be decoded from a mixture distribution
-- D. To make CMA-ES converge faster
+**Q5.** Each real trial on a robot arm takes two minutes and wears the gripper, while computation is plentiful. Which approach fits these constraints best?
 
-??? success "Answer"
-    **B.** A mixture density network can put probability on several modes, which a single Gaussian
-    or point prediction would average into an unrealistic blur. The other options are unrelated to
-    why a mixture is used.
-
-**Q10.** When the World Models controller was trained entirely inside the learned VizDoom model, raising the sampling temperature \(\tau\) improved performance in the real game. What is the best explanation?
-
-- A. A higher temperature makes the dream more stochastic, so the controller cannot rely on exploiting the model's specific errors
-- B. A higher temperature makes the VAE reconstructions sharper
-- C. A higher temperature reduces the compute needed per rollout
-- D. A higher temperature turns off the memory model
+- A. Model-free learning, because it avoids any error from a learned model
+- B. Model-free learning, because abundant computation makes it fast
+- C. Model-based learning, because a model removes the need for real trials
+- D. Model-based learning, because it reuses each real trial many times
 
 ??? success "Answer"
-    **A.** At low temperature the dream was too predictable and the controller learned tricks that
-    worked only in the model. Extra randomness makes those exploits unreliable, so the controller
-    learns behaviour that transfers. Temperature affects M's sampling, not VAE sharpness (B),
-    compute (C) or whether M is used (D).
+    **D.** Real experience is the scarce resource and computation is not. A learned model turns
+    computation into extra (imagined or planned) experience, so each real trial is used many times.
 
+    - A: Model-free learning does avoid model bias, but it pays for that with many more real
+      trials, which is the costly resource here.
+    - B: Computation does not reduce the number of real interactions a model-free learner needs.
+    - C: A model must be learned from real trials and updated with new ones; it reduces real
+      experience but does not remove it.
+
+**Q6.** A Dyna-Q agent has learned a maze. A wall is then placed across its learned route. What happens in the next episodes, given that its model stores the last outcome seen for each state-action pair?
+
+- A. Planning reroutes the agent at once, because the model is learned from data
+- B. It keeps choosing the old route until real steps correct the stored entries
+- C. The planning updates correct the stored transitions, so the model repairs itself
+- D. The value estimates reset to zero, so the agent explores the whole maze again
+
+??? success "Answer"
+    **B.** The model still predicts that the old route is open. Planning keeps reinforcing it until
+    the agent walks into the new wall and the real transition replaces the stale entry.
+
+    - A: The model is learned from data collected before the change. It has no information about
+      the wall until the agent experiences it.
+    - C: Planning updates change value estimates, not the model. Only real transitions change the
+      model.
+    - D: Nothing in Dyna-Q resets values when the environment changes; the agent does not even know
+      that a change happened.
+
+**Q7.** In the runnable example, Dyna-Q with 50 planning steps needs about 40 steps in episode 2, while plain Q-learning needs about 470. Why is the gap so much larger in episode 2 than in episode 1?
+
+- A. With planning, the agent explores more randomly during its first episode
+- B. Planning steps are taken in the real maze, so the agent covers more ground
+- C. After the first success, planning spreads value back along stored transitions
+- D. The planning agent switches to a larger learning rate after its first success
+
+??? success "Answer"
+    **C.** Before the goal is first reached all values are zero, so planning has nothing to spread.
+    Afterwards each planning update moves value one stored transition further from the goal, and 50
+    updates per step carry it back to the start within one episode.
+
+    - A: Both agents use the same exploration rule; the difference appears after the first success,
+      not during the first episode.
+    - B: Planning updates use the model only. No real steps are taken during planning.
+    - D: The learning rate is the same constant for every update in the example.
+
+**Q8.** A V-M-C agent learned to drive fast around a track. The task is changed so that the reward favours driving slowly and smoothly. Which modules need to be retrained?
+
+- A. All three, since the reward is used to train every module
+- B. Only V, since the images of a slow car look different
+- C. Only M, since M predicts the reward of each step
+- D. Only C, since V and M were trained without reward
+
+??? success "Answer"
+    **D.** V was trained to reconstruct frames and M to predict the next latent. Neither used
+    reward, and the track and car dynamics are unchanged, so only the controller must be optimised
+    for the new reward.
+
+    - A: Only C is trained on reward. Assuming that reward trains every module is the misconception
+      this design was built to avoid.
+    - B: V encodes positions of the car and track, which occur at any speed; a slower car does not
+      need a new encoder.
+    - C: In the CarRacing version M predicts latents, not reward. Even a reward head would be a
+      small part of M.
+
+**Q9.** A controller trained only inside a learned game model at low sampling temperature scores far higher inside the model than in the real game. Which explanation is best supported?
+
+- A. The controller has too few parameters to play the real game well
+- B. The controller found actions that the model wrongly rates as good
+- C. The real game gives rewards that differ from the rewards in the model
+- D. The vision module blurs frames, so the controller cannot see enemies
+
+??? success "Answer"
+    **B.** A large gap between the score inside the model and the score in reality is the signature
+    of model exploitation. A nearly deterministic model lets the optimiser rely on specific
+    prediction errors, such as fireballs that vanish.
+
+    - A: A capacity limit would lower the score in both settings, not only in reality.
+    - C: The model was trained to predict the real game's outcome. The gap comes from errors in
+      that prediction, not from a different reward definition.
+    - D: Blurred frames would hurt performance inside the model as well, since the controller sees
+      the same encoded latents in both.
+
+**Q10.** An operator wants to see what a pick-and-place robot's camera would show if the gripper closed now, before allowing the action. Which kind of world model fits this use?
+
+- A. A generative model that predicts future frames for an action
+- B. A model that predicts only future embeddings, never images
+- C. A latent model trained only to predict the reward and value
+- D. A model-free policy trained on all of the robot's past trials
+
+??? success "Answer"
+    **A.** The operator needs an image to inspect, so the model must render predicted observations,
+    which is what a generative video world model does.
+
+    - B: Predicted embeddings can be compared with a goal but cannot be shown to a person without a
+      separate decoder.
+    - C: Reward and value predictions tell whether an outcome is good, not what it looks like.
+    - D: A policy chooses actions; it does not predict what an action will cause.
+
+## Open source tools
+
+- [Gymnasium](https://gymnasium.farama.org/): the environment interface used throughout the course
+  (`CarRacing-v3`, `CartPole-v1`, `Pendulum-v1`).
+- [worldmodels.github.io](https://worldmodels.github.io/): interactive page for the V-M-C study,
+  including versions of the CarRacing and VizDoom models that run in the browser.
 
 ## Further reading
 
 - [Ha and Schmidhuber (2018), *World Models*](https://arxiv.org/abs/1803.10122)
 - [Sutton (1991), *Dyna, an Integrated Architecture for Learning, Planning, and Reacting*](https://doi.org/10.1145/122344.122377)
 - [LeCun (2022), *A Path Towards Autonomous Machine Intelligence*](https://openreview.net/forum?id=BZ5a1r-kVsf)
-- [Sutton and Barto (2018), *Reinforcement Learning: An Introduction*, 2nd ed., Chapter 8 (free online)](http://incompleteideas.net/book/the-book-2nd.html)
+- [Sutton and Barto (2018), *Reinforcement Learning: An Introduction*, 2nd edition, Chapter 8](http://incompleteideas.net/book/the-book-2nd.html)
