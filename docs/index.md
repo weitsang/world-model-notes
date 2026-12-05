@@ -14,6 +14,8 @@ These notes introduce **world models**: learned models that predict how an envir
 in response to actions, and that let an agent plan, learn and evaluate decisions in imagination.
 These are lecture notes; the open source tools listed each week support worked examples and
 optional self-study.
+Each week ends with short "check your understanding" questions and a 10-question
+multiple-choice quiz with worked answers.
 The course runs for 12 weeks with one 1.5-hour lecture per week. It is grounded in public research
 papers and open source tools, and assumes basic AI, calculus, linear algebra, and probability
 and statistics.

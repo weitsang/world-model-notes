@@ -419,11 +419,11 @@ Ten multiple-choice questions. Choose the single best answer, then expand the an
 
 - A. The decoder is linear
 - B. The KL from the encoder to the prior is zero
-- C. The encoder \(q_\phi(z \mid x)\) equals the true posterior \(p_\theta(z \mid x)\)
-- D. The latent dimension equals the data dimension
+- C. The latent dimension equals the data dimension
+- D. The encoder \(q_\phi(z \mid x)\) equals the true posterior \(p_\theta(z \mid x)\)
 
 ??? success "Answer"
-    **C.** \(\log p_\theta(x) = \mathcal{L} + \mathrm{KL}(q_\phi(z \mid x) \,\|\, p_\theta(z \mid x))\),
+    **D.** \(\log p_\theta(x) = \mathcal{L} + \mathrm{KL}(q_\phi(z \mid x) \,\|\, p_\theta(z \mid x))\),
     so the gap vanishes when \(q\) equals the true posterior. A zero KL to the *prior* (B) would
     mean the latent carries no information about \(x\).
 
@@ -466,13 +466,13 @@ Ten multiple-choice questions. Choose the single best answer, then expand the an
 
 - A. It shrinks to zero
 - B. It stays exactly constant
-- C. It grows, reflecting increasing uncertainty about the state
-- D. It becomes negative
+- C. It becomes negative
+- D. It grows, reflecting increasing uncertainty about the state
 
 ??? success "Answer"
-    **C.** Each predict step adds the process noise \(Q\) (and, for unstable \(A\), stretches
+    **D.** Each predict step adds the process noise \(Q\) (and, for unstable \(A\), stretches
     uncertainty), with no update to reduce it. This is the linear-Gaussian analogue of imagined
-    rollouts becoming less certain over the horizon. Covariances cannot be negative (D).
+    rollouts becoming less certain over the horizon. Covariances cannot be negative (C).
 
 **Q7.** In a cart tracked with \(z = (\text{position}, \text{velocity})\) and \(C = (1\;\;0)\), how does the Kalman filter estimate velocity?
 

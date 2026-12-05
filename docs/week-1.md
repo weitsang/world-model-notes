@@ -398,13 +398,13 @@ Ten multiple-choice questions. Choose the single best answer, then expand the an
 
 - A. A deterministic MDP
 - B. A bandit problem
-- C. A partially observable MDP
-- D. A supervised learning problem
+- C. A supervised learning problem
+- D. A partially observable MDP
 
 ??? success "Answer"
-    **C.** The observation does not determine the full state, so the problem is partially
+    **D.** The observation does not determine the full state, so the problem is partially
     observable. A bandit (B) has no state transitions; nothing in the task makes it deterministic
-    (A) or turns it into labelled supervised learning (D).
+    (A) or turns it into labelled supervised learning (C).
 
 **Q5.** Compared with model-free RL, model-based RL usually:
 
@@ -434,13 +434,13 @@ Ten multiple-choice questions. Choose the single best answer, then expand the an
 
 - A. The agent takes extra actions in the real environment
 - B. The agent retrains its model from scratch
-- C. The agent applies Q-learning updates to transitions simulated by its learned model
-- D. The agent performs a tree search to choose the next real action
+- C. The agent performs a tree search to choose the next real action
+- D. The agent applies Q-learning updates to transitions simulated by its learned model
 
 ??? success "Answer"
-    **C.** Planning in Dyna means replaying model-generated transitions through the same value
+    **D.** Planning in Dyna means replaying model-generated transitions through the same value
     update used for real ones. No real actions are taken (A), the model is updated incrementally
-    (B), and Dyna-Q does not do tree search (D).
+    (B), and Dyna-Q does not do tree search (C).
 
 **Q8.** In Ha and Schmidhuber's V-M-C architecture, which component is the only one trained using the reward signal?
 
