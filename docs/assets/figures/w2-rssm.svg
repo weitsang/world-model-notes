@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" role="img" aria-labelledby="t-w2-rssm d-w2-rssm" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w2-rssm">One step of a recurrent state-space model</title>
+<desc id="d-w2-rssm">The deterministic state h_t is computed from h_{t-1}, z_{t-1} and a_{t-1}. From h_t alone the prior predicts z_t; from h_t and the observation o_t the posterior infers z_t. A KL term pulls the prior towards the posterior. The pair (h_t, z_t) feeds the decoder and reward head.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="800" height="360" fill="#ffffff"/>
+<rect x="20" y="140" width="150" height="70" rx="8" fill="#f5f7fa" stroke="#52606d" stroke-width="2"/>
+<text x="95.0" y="170.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">h<tspan baseline-shift="sub" font-size="75%">t-1</tspan>, z<tspan baseline-shift="sub" font-size="75%">t-1</tspan></text>
+<text x="95.0" y="191.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t-1</tspan></text>
+<rect x="230" y="140" width="150" height="70" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="305.0" y="170.5" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="bold">recurrent update</text>
+<text x="305.0" y="190.0" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">h<tspan baseline-shift="sub" font-size="75%">t</tspan> = f(h<tspan baseline-shift="sub" font-size="75%">t-1</tspan>, z<tspan baseline-shift="sub" font-size="75%">t-1</tspan>, a<tspan baseline-shift="sub" font-size="75%">t-1</tspan>)</text>
+<line x1="170" y1="175" x2="230" y2="175" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<rect x="450" y="40" width="170" height="70" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="535.0" y="70.19999999999999" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">prior</text>
+<text x="535.0" y="90.99999999999999" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">p<tspan baseline-shift="sub" font-size="75%">θ</tspan>(z<tspan baseline-shift="sub" font-size="75%">t</tspan> | h<tspan baseline-shift="sub" font-size="75%">t</tspan>)</text>
+<rect x="450" y="240" width="170" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="535.0" y="270.20000000000005" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">posterior</text>
+<text x="535.0" y="291.00000000000006" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">q<tspan baseline-shift="sub" font-size="75%">φ</tspan>(z<tspan baseline-shift="sub" font-size="75%">t</tspan> | h<tspan baseline-shift="sub" font-size="75%">t</tspan>, o<tspan baseline-shift="sub" font-size="75%">t</tspan>)</text>
+<rect x="640" y="140" width="150" height="70" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="715.0" y="170.5" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="bold">decoder, reward</text>
+<text x="715.0" y="190.0" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">ô<tspan baseline-shift="sub" font-size="75%">t</tspan>, r̂<tspan baseline-shift="sub" font-size="75%">t</tspan> from (h<tspan baseline-shift="sub" font-size="75%">t</tspan>, z<tspan baseline-shift="sub" font-size="75%">t</tspan>)</text>
+<line x1="380" y1="160" x2="450" y2="85" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="400" y="110" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">h<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="380" y1="190" x2="450" y2="265" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="400" y="250" font-size="14" text-anchor="middle" fill="#0f766e" font-weight="normal">h<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<rect x="470" y="320" width="130" height="34" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="535.0" y="341.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">observation o<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="535" y1="320" x2="535" y2="310" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<path d="M 535 110 L 535 240" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="545" y="180" font-size="15" text-anchor="start" fill="#7c3aed" font-weight="normal">KL(q ‖ p)</text>
+<line x1="620" y1="265" x2="690" y2="210" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<text x="700" y="245" font-size="14" text-anchor="start" fill="#2563eb" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">t</tspan> (observing)</text>
+<line x1="620" y1="85" x2="690" y2="140" stroke="#0f766e" stroke-width="2.5" marker-end="url(#head-teal)"/>
+<text x="700" y="105" font-size="14" text-anchor="start" fill="#0f766e" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">t</tspan> (imagining)</text>
+</svg>

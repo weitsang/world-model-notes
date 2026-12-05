@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" role="img" aria-labelledby="t-w3-branches d-w3-branches" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w3-branches">Long rollouts from the start versus short rollouts branched from real states</title>
+<desc id="d-w3-branches">Top: a single long model rollout from the initial state drifts away from the real trajectory. Bottom: short model rollouts of two steps start from many real states and stay close to them.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="800" height="300" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" text-anchor="start" fill="#1f2933" font-weight="bold">one long model rollout from s<tspan baseline-shift="sub" font-size="75%">0</tspan></text>
+<circle cx="60" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="60" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">0</tspan></text>
+<circle cx="170" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="170" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">1</tspan></text>
+<line x1="74" y1="80" x2="156" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<circle cx="280" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="280" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">2</tspan></text>
+<line x1="184" y1="80" x2="266" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<circle cx="390" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="390" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">3</tspan></text>
+<line x1="294" y1="80" x2="376" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<circle cx="500" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="500" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">4</tspan></text>
+<line x1="404" y1="80" x2="486" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<circle cx="610" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="610" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">5</tspan></text>
+<line x1="514" y1="80" x2="596" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<circle cx="720" cy="80" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="720" y="84.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">s<tspan baseline-shift="sub" font-size="75%">6</tspan></text>
+<line x1="624" y1="80" x2="706" y2="80" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="68" y1="88" x2="160" y2="114" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="170" cy="118" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<line x1="178" y1="126" x2="270" y2="136" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="280" cy="140" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<line x1="288" y1="148" x2="380" y2="161" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="390" cy="165" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<line x1="398" y1="173" x2="490" y2="188" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="500" cy="192" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<line x1="508" y1="200" x2="600" y2="218" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="610" cy="222" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<line x1="618" y1="230" x2="710" y2="251" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<circle cx="720" cy="255" r="9" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="700" y="280" font-size="14" text-anchor="end" fill="#c2410c" font-weight="normal">the model&#x27;s error grows with each step</text>
+</svg>
