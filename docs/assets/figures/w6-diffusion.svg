@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 230" width="820" height="230" role="img" aria-labelledby="t-w6-diffusion d-w6-diffusion" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w6-diffusion">Forward noising and learned reverse denoising</title>
+<desc id="d-w6-diffusion">The forward process adds Gaussian noise step by step until the data becomes pure noise. The learned reverse process starts from noise and removes a little predicted noise at each step.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="820" height="230" fill="#ffffff"/>
+<rect x="10" y="90" width="120" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="70.0" y="120.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">x<tspan baseline-shift="sub" font-size="75%">0</tspan> (data)</text>
+<rect x="170" y="90" width="120" height="50" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="230.0" y="120.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">x<tspan baseline-shift="sub" font-size="75%">1</tspan></text>
+<rect x="350" y="90" width="120" height="50" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="410.0" y="120.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">x<tspan baseline-shift="sub" font-size="75%">n</tspan></text>
+<rect x="530" y="90" width="120" height="50" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="590.0" y="120.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">x<tspan baseline-shift="sub" font-size="75%">N-1</tspan></text>
+<rect x="690" y="90" width="120" height="50" rx="8" fill="#f5f7fa" stroke="#52606d" stroke-width="2"/>
+<text x="750.0" y="120.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">x<tspan baseline-shift="sub" font-size="75%">N</tspan> (noise)</text>
+<line x1="130" y1="100" x2="170" y2="100" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="170" y1="130" x2="130" y2="130" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<line x1="290" y1="100" x2="350" y2="100" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="350" y1="130" x2="290" y2="130" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<line x1="470" y1="100" x2="530" y2="100" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="530" y1="130" x2="470" y2="130" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<line x1="650" y1="100" x2="690" y2="100" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<line x1="690" y1="130" x2="650" y2="130" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="410" y="70" font-size="15" text-anchor="middle" fill="#2563eb" font-weight="normal">forward q(x<tspan baseline-shift="sub" font-size="75%">n</tspan> | x<tspan baseline-shift="sub" font-size="75%">n-1</tspan>): add a little noise (fixed, no learning)</text>
+<text x="410" y="170" font-size="15" text-anchor="middle" fill="#c2410c" font-weight="normal">reverse: predict the noise in x<tspan baseline-shift="sub" font-size="75%">n</tspan> with a network, remove part of it</text>
+<text x="410" y="195" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">generation runs the reverse chain from pure noise; each step is one network call</text>
+</svg>

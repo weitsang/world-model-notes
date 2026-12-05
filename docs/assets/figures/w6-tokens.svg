@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 230" width="860" height="230" role="img" aria-labelledby="t-w6-tokens d-w6-tokens" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w6-tokens">Frames and actions as one token sequence</title>
+<desc id="d-w6-tokens">Each frame is quantised into a grid of tokens; the tokens of each frame are followed by an action token. An autoregressive model predicts each token from all earlier tokens, so a frame of 16 tokens takes 16 sequential predictions.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="860" height="230" fill="#ffffff"/>
+<rect x="20" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="51.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">0,1</tspan></text>
+<rect x="88" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="119.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">0,2</tspan></text>
+<rect x="156" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="187.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">0,3</tspan></text>
+<rect x="224" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="255.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">…</text>
+<rect x="292" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="323.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">0,16</tspan></text>
+<rect x="360" y="70" width="62" height="44" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="391.0" y="97.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">0</tspan></text>
+<rect x="442" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="473.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">1,1</tspan></text>
+<rect x="510" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="541.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">1,2</tspan></text>
+<rect x="578" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="609.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">1,3</tspan></text>
+<rect x="646" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="677.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">…</text>
+<rect x="714" y="70" width="62" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="745.0" y="96.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="sub" font-size="75%">1,16</tspan></text>
+<rect x="782" y="70" width="62" height="44" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="813.0" y="97.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">1</tspan></text>
+<text x="180" y="50" font-size="15" text-anchor="middle" fill="#0f766e" font-weight="normal">tokens of frame 0</text>
+<text x="620" y="50" font-size="15" text-anchor="middle" fill="#0f766e" font-weight="normal">tokens of frame 1</text>
+<path d="M 20 130 L 20 140 L 504 140 L 504 130" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<path d="M 262.0 140 L 262.0 165 L 541 165 L 541 118" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#head-purple)"/>
+<text x="262.0" y="190" font-size="14" text-anchor="middle" fill="#7c3aed" font-weight="normal">the next token z<tspan baseline-shift="sub" font-size="75%">1,2</tspan> is predicted from every earlier token and action</text>
+<text x="262.0" y="210" font-size="14" text-anchor="middle" fill="#7c3aed" font-weight="normal">(causal attention); a 16-token frame takes 16 sequential predictions</text>
+</svg>

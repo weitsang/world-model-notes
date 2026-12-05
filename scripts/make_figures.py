@@ -179,6 +179,48 @@ def week5():
     f.save()
 
 
+
+def week6():
+    f = Fig("w6-tokens", 860, 230, "Frames and actions as one token sequence",
+            "Each frame is quantised into a grid of tokens; the tokens of each frame are followed by an "
+            "action token. An autoregressive model predicts each token from all earlier tokens, so a "
+            "frame of 16 tokens takes 16 sequential predictions.")
+    x = 20
+    pos = {}
+    for frame in range(2):
+        for i in range(5):
+            lab = f"z_{{{frame},{i + 1}}}" if i < 3 else ("…" if i == 3 else f"z_{{{frame},16}}")
+            f.box(x, 70, 62, 44, lab, "teal", size=14)
+            pos[(frame, i)] = x
+            x += 68
+        f.box(x, 70, 62, 44, f"a_{frame}", "orange", size=15)
+        x += 82
+    f.text(180, 50, "tokens of frame 0", 15, colour="#0f766e")
+    f.text(620, 50, "tokens of frame 1", 15, colour="#0f766e")
+    end = pos[(1, 0)] + 62
+    f.path(f"M 20 130 L 20 140 L {end} 140 L {end} 130", "purple", head=False, width=2)
+    tgt = pos[(1, 1)] + 31
+    f.path(f"M {(20 + end) / 2} 140 L {(20 + end) / 2} 165 L {tgt} 165 L {tgt} 118", "purple")
+    f.text((20 + end) / 2, 190, "the next token z_{1,2} is predicted from every earlier token and action", 14, colour="#7c3aed")
+    f.text((20 + end) / 2, 210, "(causal attention); a 16-token frame takes 16 sequential predictions", 14, colour="#7c3aed")
+    f.save()
+
+    f = Fig("w6-diffusion", 820, 230, "Forward noising and learned reverse denoising",
+            "The forward process adds Gaussian noise step by step until the data becomes pure noise. "
+            "The learned reverse process starts from noise and removes a little predicted noise at each step.")
+    labels = ["x_0 (data)", "x_1", "x_n", "x_{N-1}", "x_N (noise)"]
+    xs = [70, 230, 410, 590, 750]
+    for i, (x, lab) in enumerate(zip(xs, labels)):
+        f.box(x - 60, 90, 120, 50, lab, "blue" if i == 0 else ("grey" if i == 4 else "teal"), size=15)
+    for i in range(4):
+        f.arrow(xs[i] + 60, 100, xs[i + 1] - 60, 100, "blue")
+        f.arrow(xs[i + 1] - 60, 130, xs[i] + 60, 130, "orange")
+    f.text(410, 70, "forward q(x_n | x_{n-1}): add a little noise (fixed, no learning)", 15, colour="#2563eb")
+    f.text(410, 170, "reverse: predict the noise in x_n with a network, remove part of it", 15, colour="#c2410c")
+    f.text(410, 195, "generation runs the reverse chain from pure noise; each step is one network call", 14)
+    f.save()
+
+
 if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or [n for n in dir() if n.startswith("week")]:
