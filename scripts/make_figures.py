@@ -153,6 +153,32 @@ def week4():
     f.save()
 
 
+
+def week5():
+    f = Fig("w5-mcts", 900, 380, "One simulation of tree search over a learned model",
+            "Selection follows the pUCT rule from the root to a leaf. Expansion calls the learned dynamics "
+            "once to get a reward and next latent, and the prediction head to get a prior and a value. "
+            "Backup propagates the return back to the root, updating visit counts and mean values.")
+    f.circle(400, 50, 26, "blue", "z^0", 15)
+    kids = [(220, 150), (400, 150), (580, 150)]
+    for i, (x, y) in enumerate(kids):
+        f.circle(x, y, 22, "teal", "z'", 14)
+        f.arrow(400 + (x - 400) * 0.12, 74, x - (x - 400) * 0.08, y - 22, "orange" if i == 1 else "grey")
+    f.circle(330, 250, 22, "teal", "z''", 14)
+    f.arrow(395, 172, 340, 228, "orange")
+    f.circle(470, 250, 22, "orange", "new", 13)
+    f.arrow(405, 172, 462, 228, "orange", dashed=True)
+    f.text(470, 300, "2. expansion: (r̂, z'') = d_θ(z', a), then (ρ, v) from z''", 14, colour="#c2410c")
+    f.text(470, 320, "the value v replaces a rollout to the end of the episode", 14, colour="#c2410c")
+    f.text(30, 60, "1. selection", 15, anchor="start", weight="bold", colour="#c2410c")
+    f.text(30, 82, "argmax  Q̄ + c ρ √ΣN / (1 + N)", 14, anchor="start")
+    f.path("M 492 244 C 720 250, 700 40, 428 46", "purple", dashed=True)
+    f.text(700, 130, "3. backup: G = r̂ + γ G", 14, anchor="start", colour="#7c3aed")
+    f.text(700, 150, "update N and Q̄ on the path", 14, anchor="start", colour="#7c3aed")
+    f.text(30, 360, "Each simulation calls the learned model once; no observation is reconstructed.", 14, anchor="start")
+    f.save()
+
+
 if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or [n for n in dir() if n.startswith("week")]:

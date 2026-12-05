@@ -1,406 +1,493 @@
-# Week 5: Planning with Learned Models: MuZero and TD-MPC
+# Week 5: Predicting Only What Decisions Need
 
 ## Learning objectives
 
 By the end of this week, you should be able to:
 
-- Explain the value-equivalence idea and why MuZero does not reconstruct observations.
-- Walk through MCTS with learned dynamics: selection, expansion and backup.
-- Contrast tree search (discrete actions) with MPPI and CEM planning in TD-MPC (continuous actions).
-
+- Explain value equivalence and argue when a model that does not reconstruct observations is
+  preferable to one that does. *(understand, evaluate)*
+- Trace one simulation of tree search over a learned model (selection, expansion and backup) and
+  compute a pUCT score. *(apply)*
+- Explain how search and learning improve each other when visit counts become policy targets.
+  *(analyse)*
+- Design a planner for continuous actions that uses a learned latent model with a terminal value,
+  and justify each loss used to train it. *(evaluate, create)*
 
 ## Scope and prerequisites
 
-Weeks 3 and 4; tree search at the level of a first AI course (minimax, game trees).
+Weeks 3 and 4 (value functions, TD learning, MPC with CEM, learning in imagination), and game-tree
+search at the level of a first AI course (minimax, expanding a game tree).
 
+## Before this week
 
-## Lecture plan (90 minutes)
+??? question "How does the critic's value at the end of an imagined trajectory help an agent that learns in imagination?"
+    It summarises the rewards beyond the imagination horizon, so the actor is trained to account
+    for consequences after the last imagined step (Week 4).
 
-| Time | Topic |
-| ---: | --- |
-| 15 min | Do we need to reconstruct pixels? Value equivalence |
-| 25 min | MuZero: representation, dynamics and prediction functions with MCTS |
-| 15 min | EfficientZero: sample-efficient MuZero |
-| 25 min | TD-MPC and TD-MPC2: latent MPC with a learned value function |
-| 10 min | Comparing Dreamer, MuZero and TD-MPC2 |
+??? question "What is the main computational cost of MPC with CEM?"
+    At every real step it evaluates many candidate action sequences in the model:
+    \(N \times H \times\) (iterations) \(\times\) (particles) model evaluations per action (Week 3).
 
+## Value equivalence
 
-## Do we need to reconstruct pixels? Value equivalence
+Every model so far has been trained, at least partly, to **reconstruct observations**: the vision
+module of Week 1, the decoder of the latent models in Weeks 2 and 4. Reconstruction is a rich
+learning signal, but it makes the model spend capacity on everything in the image. In an Atari game
+that includes background textures, the digits of the score and decorative animations, none of which
+changes the best action.
 
-Every world model so far has been trained, at least partly, to **reconstruct observations**: the
-VAE in Week 1, the RSSM decoder in Weeks 2 and 4. Reconstruction is a rich training signal, but it
-forces the model to spend capacity on everything in the image. In an Atari game that includes the
-background texture, the score font and decorative animations, none of which affect the best action.
+The alternative is a model that predicts **only the quantities decisions need**: rewards, values and
+good actions. Two models are **value-equivalent** if, for the policies and value functions of
+interest, they produce the same Bellman backups (the same predicted reward plus discounted next
+value) as the real environment, even when their internal states look nothing like the real state.
+A value-equivalent model can be wrong about pixels while being right for decisions.
 
-The alternative is a model that predicts **only the quantities planning needs**: rewards, values and
-good actions. Two models are **value-equivalent** if, for the policies and value functions we care
-about, they produce the same Bellman backups as the real environment, even if their internal
-states look nothing like the real state. A value-equivalent model can be "wrong" about pixels while
-being exactly right for decision-making.
-
-!!! example "Intuition"
-    A chess master's mental model does not track the grain of the wooden board, the lighting or
+!!! example "Worked example: what a chess player tracks"
+    A strong chess player's internal model does not track the grain of the board, the lighting or
     the exact position of a piece within its square. It tracks which squares are attacked and how
-    good a position is. That is a value-equivalent model of chess.
+    good a position is. Two boards that differ only in lighting are the same state for this model,
+    and planning with it is unaffected; a model that reconstructs photographs of the board would
+    spend most of its capacity on the lighting.
 
-The trade-off: dropping reconstruction removes a dense, reward-free training signal. When rewards
-are sparse, a value-equivalent model may struggle to learn useful features at all. EfficientZero
-and TD-MPC below both add a **self-supervised consistency loss** to recover some of that signal
-without going back to pixels.
+The trade-off is the learning signal. Without reconstruction, the model learns only from rewards,
+values and policies. When rewards are sparse, these signals are weak, and the latent state may
+learn little at all. The remedy, developed in the last section, is a **self-supervised consistency
+loss** that supplies a dense signal without returning to pixels.
 
+??? note "Source: value equivalence"
+    C. Grimm, A. Barreto, S. Singh and D. Silver, "The Value Equivalence Principle for Model-Based
+    Reinforcement Learning", NeurIPS 2020, [arXiv:2011.03506](https://arxiv.org/abs/2011.03506).
 
-## MuZero: representation, dynamics and prediction functions with MCTS
-
-MuZero (Schrittwieser et al., 2019) extends AlphaZero, which used Monte Carlo Tree Search (MCTS)
-with a **known** simulator (the game rules), to a setting where the rules are **learned**. It
-matched AlphaZero's superhuman performance in Go, chess and shogi without being given the rules,
-and set a new state of the art on 57 Atari games.
+## Tree search over a learned model
 
 ### Three learned functions
 
+A model for tree search can be built from three functions, none of which reconstructs an
+observation.
+
 | Function | Signature | Role |
 | --- | --- | --- |
-| Representation \(h_\theta\) | \(s^0 = h_\theta(o_1, \dots, o_t)\) | Encode recent observations into a hidden state |
-| Dynamics \(g_\theta\) | \(r^k, s^k = g_\theta(s^{k-1}, a^k)\) | Predict reward and next hidden state for an action |
-| Prediction \(f_\theta\) | \(\mathbf{p}^k, v^k = f_\theta(s^k)\) | Predict a policy prior and a value from a hidden state |
+| Encoder \(e_\phi\) | \(z^0 = e_\phi(o_{t-m}, \dots, o_t)\) | encode recent observations into a latent state |
+| Dynamics \(d_\theta\) | \(\hat r^k, z^k = d_\theta(z^{k-1}, a^k)\) | predict the reward and the next latent state for an action |
+| Prediction head | \(\rho^k, v^k = f_\theta(z^k)\) | predict a **policy prior** \(\rho^k\) (a probability for each action) and a value |
 
-The hidden state \(s^k\) has **no** requirement to resemble the observation; there is no decoder.
+The superscript \(k\) counts steps inside the model, starting from the real time \(t\).
 
-### Training
+**Training.** From a real trajectory, encode the observations up to time \(t\), then unroll the
+dynamics for \(U\) steps (typically 5) using the **actions actually taken**. At each unrolled step
+\(k\), match three targets that exist only for the real action sequence:
 
-From a real trajectory, MuZero encodes \(o_{\le t}\), then unrolls the dynamics for \(K = 5\) steps
-using the **actions actually taken**. At each unrolled step \(k\) it matches three targets:
-
-- the **observed reward** \(u_{t+k}\);
-- a **value target** \(z_{t+k}\): an \(n\)-step bootstrapped return (or the final game outcome in
-  board games);
-- the **search policy** \(\pi_{t+k}\): the visit-count distribution MCTS produced when acting at that
-  time.
+- the **observed reward** at time \(t + k\);
+- a **value target**: an \(n\)-step bootstrapped return from the real trajectory (or the final
+  game outcome in board games);
+- a **search policy target** \(\nu_{t+k}\): the distribution of visits that the tree search
+  produced when the agent acted at that time (explained below).
 
 \[
-    \mathcal{L} = \sum_{k=0}^{K}
-      \ell^r(u_{t+k}, r^k_t) + \ell^v(z_{t+k}, v^k_t) + \ell^p(\pi_{t+k}, \mathbf{p}^k_t) \;(+\ \text{weight decay}).
+    \mathcal{L} = \sum_{k=0}^{U}
+      \ell^r\!\left(r_{t+k}, \hat r^k\right) + \ell^v\!\left(G_{t+k}, v^k\right) + \ell^p\!\left(\nu_{t+k}, \rho^k\right).
 \]
 
-Because the targets are reward, value and policy, the learned model is value-equivalent by
-construction.
+Because the targets are rewards, values and policies, the learned model is value-equivalent by
+construction: the latent \(z^k\) is shaped only by what these predictions need.
 
-### MCTS over a learned model
+### One simulation
 
-At each real step MuZero builds a search tree whose nodes are hidden states. Each edge \((s, a)\)
-stores a visit count \(N\), a mean value \(Q\), a prior \(P\) from \(f_\theta\), and a reward \(R\). One
+At each real step the agent builds a search tree whose nodes are latent states. Each edge (a node
+and an action \(a\)) stores a visit count \(N(a)\), a mean value \(\bar Q(a)\) of the returns backed up
+through it, the prior \(\rho(a)\) from the prediction head, and the predicted reward. One
 **simulation** has three phases.
 
-1. **Selection.** From the root, repeatedly pick the action maximising a pUCT score that trades off
-   exploitation and exploration:
+![One simulation: selection by pUCT down to a leaf, expansion with one model call, and backup of the return.](assets/figures/w5-mcts.svg)
+
+1. **Selection.** From the root, repeatedly choose the action with the highest **pUCT** score
    \[
-       a = \arg\max_a \left[ Q(s, a) + c \cdot P(s, a) \frac{\sqrt{\sum_b N(s, b)}}{1 + N(s, a)} \right].
+       \bar Q(a) + c\, \rho(a)\, \frac{\sqrt{\sum_b N(b)}}{1 + N(a)},
    \]
-   The second term is large for actions the prior likes but that have been visited rarely.
-2. **Expansion.** At a leaf, call the dynamics \(g_\theta\) once to get \(r, s'\), and the prediction
-   \(f_\theta\) to get the prior \(\mathbf{p}\) and value \(v\) for the new node. No rollout to the end
-   of the game is needed: \(v\) replaces it.
-3. **Backup.** Propagate the discounted return \(G = r + \gamma G_{\text{child}}\) back up the path,
-   updating \(N\) and \(Q\) on every edge.
+   until reaching an edge that has not been expanded. The first term favours actions that have
+   done well; the second is large for actions that the prior likes but that have been tried rarely,
+   and it shrinks as an action's visit count grows.
+2. **Expansion.** Call the dynamics \(d_\theta\) once to obtain the reward and the new latent state,
+   and the prediction head to obtain its prior and value \(v\). No rollout to the end of the game is
+   needed: \(v\) stands in for the rest of the episode.
+3. **Backup.** Walk back up the path, computing the return \(G = \hat r + \gamma G\) at each edge
+   (starting from \(G = v\)), and update each edge's \(N\) and \(\bar Q\).
 
-```text
-           root s^0
-          /    |    \          selection: follow max pUCT
-       a=0   a=1   a=2
-              |
-            s^1 (via g)        expansion: g gives r, s'; f gives p, v
-            /   \
-         ...    leaf ──► v     backup: update Q, N along the path
-```
+In practice \(\bar Q\) is rescaled to \([0, 1]\) using the smallest and largest values seen in the
+tree, so that the balance between the two terms of the pUCT score does not depend on the scale of
+the task's rewards (the same concern as in Week 4).
 
-After a fixed number of simulations (800 in the board games, 50 in Atari), the agent acts by
-sampling from the root's visit counts. Those visit counts also become the policy target
-\(\pi\) for training, so search improves the policy and the policy guides search: the same
-"policy improvement by search" loop as AlphaZero.
+!!! example "Worked example: a pUCT choice"
+    Take \(c = 1\). Action X has \(\bar Q = 0.5\), \(N = 10\), \(\rho = 0.2\); action Y has \(\bar Q = 0.4\),
+    \(N = 1\), \(\rho = 0.6\). The total visit count is 11 and \(\sqrt{11} \approx 3.32\). The score of X
+    is \(0.5 + 0.2 \times 3.32 / 11 \approx 0.56\), and the score of Y is
+    \(0.4 + 0.6 \times 3.32 / 2 \approx 1.40\). Selection chooses Y: its mean value is slightly lower,
+    but it is preferred by the prior and has been tried only once.
 
-!!! warning "Value equivalence cuts both ways"
-    Because MuZero's hidden states are only trained through reward, value and policy, there is no
-    guarantee that imagined states deep in the tree stay meaningful. The unroll length \(K\) used
-    in training limits how far the dynamics function is trained to be accurate.
+### Search and learning improve each other
 
+After a fixed number of simulations, the agent acts by sampling from the **visit counts** at the
+root. The visit distribution is better than the prior that guided the search, because the search
+has looked ahead with the model. Training the prior towards the visit distribution (the target
+\(\nu\) above) therefore improves the prior, and a better prior makes the next search more efficient.
+Search acts as a **policy improvement** operator, and learning distils its result into the network.
 
-## EfficientZero: sample-efficient MuZero
+!!! warning "Value equivalence limits how far the model can be trusted"
+    The latent states are trained only through rewards, values and policies over \(U\) unrolled
+    steps. Nothing guarantees that latent states deeper in the tree, reached by more than \(U\)
+    model steps, remain meaningful.
 
-MuZero was trained on billions of frames. Ye et al.'s **EfficientZero** (2021) asked whether a
-MuZero-style agent could work on the **Atari 100k** benchmark: 100,000 agent steps, about two hours
-of real-time gameplay per game. It reached 194.3% mean and 109.0% median human-normalised score,
-the first super-human result at this data budget, and close to DQN's performance at 200 million
-frames with about 500 times less data. Three additions made the difference:
+??? note "Source: tree search over a learned model"
+    J. Schrittwieser et al., "Mastering Atari, Go, Chess and Shogi by Planning with a Learned
+    Model", *Nature* 588, 2020, [arXiv:1911.08265](https://arxiv.org/abs/1911.08265). The agent
+    (MuZero) extends an earlier agent that used tree search with the known rules of the game to the
+    case where the rules are learned. It matched that agent's superhuman performance in Go, chess
+    and shogi without being given the rules, set a new state of the art on 57 Atari games, and used
+    800 simulations per move in board games and 50 in Atari, with \(U = 5\).
 
-1. **Self-supervised temporal consistency.** Train the predicted hidden state \(s^k\) to match the
-   encoding of the real observation at time \(t+k\), using a SimSiam-style loss with a
-   stop-gradient on the target branch. This restores a dense learning signal without
-   reconstruction.
-2. **Value prefix.** Predicting exactly *when* a reward arrives is hard. EfficientZero instead
-   predicts the **cumulative** reward over the unrolled segment with an LSTM, which is more robust
-   to timing errors.
-3. **Model-based off-policy correction.** Value targets computed from old trajectories are stale.
-   EfficientZero shortens the bootstrap horizon for older data and re-runs search with the current
-   model to refresh the targets.
+## Latent planning with a terminal value
 
+### A consistency loss for a dense learning signal
 
-## TD-MPC and TD-MPC2: latent MPC with a learned value function
-
-MCTS needs a small discrete action set to branch over. For **continuous** control (joint torques
-of a robot) we return to MPC from Week 3, but with two lessons from MuZero: plan in a learned
-latent space without reconstruction, and use a learned value function to see beyond the horizon.
-
-### TD-MPC
-
-Hansen, Wang and Su's **TD-MPC** (2022) learns a Task-Oriented Latent Dynamics (TOLD) model with
-five components: an encoder \(z = h_\theta(s)\), latent dynamics \(z' = d_\theta(z, a)\), a reward
-head \(R_\theta(z, a)\), a terminal action-value \(Q_\theta(z, a)\), and a policy prior
-\(\pi_\theta(z)\). It is trained with three losses over short unrolled sequences:
-
-- a **latent consistency** loss: predicted \(z'\) should match the encoding of the next real state
-  (with a slowly updated target encoder);
-- a **reward** loss;
-- a **TD loss** for \(Q_\theta\), as in model-free actor-critic.
-
-At decision time it plans with **MPPI** (model-predictive path integral), a close cousin of CEM
-that refits the sampling distribution with a softmax-weighted average of all samples instead of a
-hard top-\(K\). Each candidate action sequence of length \(H\) is scored as
+A value-equivalent model trained on rewards alone learns slowly when rewards are rare. A
+**consistency loss** restores a dense signal without reconstruction: the latent state predicted by
+the dynamics after \(k\) steps should match the encoding of the real observation at time \(t + k\),
 
 \[
-    \hat J(a_{t:t+H}) = \sum_{h=0}^{H-1} \gamma^h R_\theta(z_{t+h}, a_{t+h}) + \gamma^H Q_\theta(z_{t+H}, a_{t+H}).
+    \mathcal{L}_{\text{cons}} = \sum_{k=1}^{U} \left\lVert d_\theta\!\left(z^{k-1}, a_{t+k-1}\right) - \operatorname{sg}\!\left(\bar e(o_{t+k})\right) \right\rVert^2 ,
 \]
 
-The **terminal value** \(Q_\theta\) is the key: the planner only looks \(H\) steps ahead (short
-horizons are cheap and accurate), while \(Q_\theta\) summarises everything after. The policy prior
-\(\pi_\theta\) contributes some of the candidate sequences, so planning starts from good guesses.
+where \(\bar e\) is a **target encoder**: a copy of the encoder whose parameters follow the online
+encoder slowly (an exponential moving average), with no gradient flowing into it. The slowly moving
+target keeps the dynamics from chasing its own moving predictions; and because the target is not
+optimised by this loss, the encoder cannot satisfy it trivially by mapping every observation to the
+same latent. Week 7 studies this risk, called collapse, in detail.
 
-### TD-MPC2
+??? note "Source: consistency losses for sample-efficient search"
+    W. Ye, S. Liu, T. Kurutach, P. Abbeel and Y. Gao, "Mastering Atari Games with Limited Data",
+    NeurIPS 2021, [arXiv:2111.00210](https://arxiv.org/abs/2111.00210). The agent (EfficientZero)
+    adds a self-supervised consistency loss, a prediction of cumulative reward ("value prefix") and
+    a correction of stale value targets to tree search over a learned model, and reports 194.3% mean
+    and 109.0% median human-normalised score on the Atari 100k benchmark (about two hours of play
+    per game).
 
-**TD-MPC2** (Hansen, Su and Wang, 2023) scales the recipe. It made architectural changes for
-robustness, including **SimNorm**, which normalises the latent by splitting it into groups and
-applying a softmax to each (keeping latents bounded, like a soft version of the categoricals in
-DreamerV2), discrete-regression (two-hot) reward and value heads as in DreamerV3, and an ensemble
-of \(Q\)-functions. With a single set of hyperparameters it was evaluated on 104 online RL tasks
-from 4 domains, and a single 317M-parameter agent was trained to perform 80 tasks across different
-domains, robot embodiments and action spaces.
+### Planning continuous actions
 
+Tree search branches over a small set of discrete actions. A robot's joint torques are continuous,
+so they cannot be enumerated. For continuous control, the two lessons of this week (plan in a
+latent space trained without reconstruction; use a learned value to see beyond the horizon) are
+combined with sampling-based MPC from Week 3.
 
-## Comparing Dreamer, MuZero and TD-MPC2
+The model has five learned parts: an encoder \(z = e_\phi(s)\), latent dynamics
+\(z' = d_\theta(z, a)\), a reward head \(\hat r_\theta(z, a)\), an action-value head \(Q_\theta(z, a)\), and
+a policy prior \(\pi_\psi(z)\). It is trained on short unrolled sequences with three losses: the
+consistency loss above, a reward loss, and a TD loss for \(Q_\theta\) as in a model-free actor-critic.
 
-| | Dreamer (V3) | MuZero / EfficientZero | TD-MPC2 |
+At each real step, a sampling planner evaluates candidate action sequences of length \(H\) by
+
+\[
+    \hat J(a_{t:t+H}) = \sum_{h=0}^{H-1} \gamma^h\, \hat r_\theta(z_{t+h}, a_{t+h}) + \gamma^H Q_\theta(z_{t+H}, a_{t+H}).
+\]
+
+The **terminal value** \(Q_\theta\) is what makes a short horizon sufficient: the planner looks only
+\(H\) steps ahead, where the model is accurate and the search is cheap, and \(Q_\theta\) summarises
+everything after. The policy prior \(\pi_\psi\) contributes some of the candidate sequences, so the
+search starts from good guesses. The planner is usually **MPPI** (model-predictive path integral),
+a variant of CEM that refits the sampling distribution with a softmax-weighted average of all
+candidates instead of a hard selection of elites.
+
+!!! example "Worked example: why the terminal value matters"
+    A reaching task gives reward only when the hand touches a target, about 60 steps away. A
+    planner with \(H = 5\) and no terminal value sees zero predicted reward for every candidate and
+    cannot rank them. With a terminal value trained by TD learning, \(Q_\theta\) at the end of each
+    candidate is higher for candidates that leave the hand closer to the target, so the planner
+    ranks them correctly with the same short horizon.
+
+??? note "Source: latent MPC with a terminal value"
+    N. Hansen, X. Wang and H. Su, "Temporal Difference Learning for Model Predictive Control",
+    ICML 2022, [arXiv:2203.04955](https://arxiv.org/abs/2203.04955) (TD-MPC); N. Hansen, H. Su and
+    X. Wang, "TD-MPC2: Scalable, Robust World Models for Continuous Control", ICLR 2024,
+    [arXiv:2310.16828](https://arxiv.org/abs/2310.16828). TD-MPC2 normalises latents by splitting
+    them into groups and applying a softmax to each, uses two-hot reward and value heads as in
+    Week 4, and is evaluated with one configuration on 104 tasks; a single 317M-parameter agent
+    performs 80 tasks across several domains and robot bodies.
+
+### Three agents compared
+
+| | Learning in imagination (Week 4) | Tree search over a learned model | Latent MPC with a terminal value |
 | --- | --- | --- | --- |
-| Model trained to | Reconstruct observations + reward + continue | Predict reward, value, policy (+ consistency in EZ) | Latent consistency + reward + value |
-| Decoder? | Yes | No | No |
-| How actions are chosen | Actor network (trained in imagination) | MCTS over learned model at every step | MPPI over learned model at every step |
-| Actions | Discrete or continuous | Discrete (search branches) | Continuous |
-| Uses value beyond horizon | Critic in \(\lambda\)-returns | Leaf values in MCTS | Terminal \(Q\) in planning objective |
-| Decision-time cost | Low | High | Medium |
+| Model trained to | reconstruct observations, predict reward and continuation | predict reward, value and policy (plus consistency) | consistency, reward and value |
+| Decoder | yes | no | no |
+| How actions are chosen | actor network trained in imagination | tree search at every step | sampling planner at every step |
+| Actions | discrete or continuous | discrete | continuous |
+| Beyond the horizon | critic inside λ-returns | leaf values in the tree | terminal \(Q_\theta\) |
+| Computation at decision time | low | high | medium |
 
-A useful way to remember the landscape: **all three** combine a learned model with a learned value
-function. They differ in whether the model reconstructs observations, and in whether the policy is
-**amortised** (an actor network) or computed by **search** at decision time.
+All three combine a learned model with a learned value function. They differ in whether the model
+reconstructs observations, and in whether the policy is **amortised** into a network or computed by
+**search** at decision time.
 
+## Runnable example: search with a poor prior
 
-## Key equation
-
-MuZero unrolls its model for \(K\) steps and trains on
-
-\[
-    \mathcal{L} = \sum_{k=0}^{K}
-      \ell^r(u_{t+k}, r^k_t) + \ell^v(z_{t+k}, v^k_t) + \ell^p(\pi_{t+k}, \mathbf{p}^k_t),
-\]
-
-with no reconstruction term. TD-MPC scores a planned action sequence by
-
-\[
-    \hat J = \sum_{h=0}^{H-1} \gamma^h R_\theta(z_{t+h}, a_{t+h}) + \gamma^H Q_\theta(z_{t+H}, a_{t+H}).
-\]
-
-
-## Code sketch
-
-```bash
-pip install mctx       # JAX MCTS with MuZero-style search
-pip install LightZero  # MuZero / EfficientZero family implementations
-```
-
-One MCTS simulation over a learned model, in outline:
+The program below is runnable with NumPy alone: [week5_mcts.py](examples/week5_mcts.py). An agent
+walks along a line from 0 to a goal at 8 with actions \(+1\), \(+2\) and \(-1\); each step costs 1 and
+reaching the goal gives \(+10\). The policy prior deliberately prefers \(+1\) (probability 0.6),
+although \(+2\) is best. The search runs with a value estimate at the leaves, and again with zero at
+the leaves.
 
 ```python
-def simulate(root, model, c=1.25, gamma=0.997):
-    node, path = root, [root]
-    while node.expanded:                                   # 1. selection
-        total = sum(ch.N for ch in node.children.values())
-        a, node = max(node.children.items(),
-                      key=lambda kv: kv[1].Q + c * kv[1].P * total ** 0.5 / (1 + kv[1].N))
-        path.append(node)
-    r, s = model.dynamics(node.parent.state, node.action)  # 2. expansion
-    p, v = model.prediction(s)
-    node.expand(state=s, reward=r, priors=p)
-    G = v
-    for n in reversed(path):                               # 3. backup
-        n.N += 1
-        n.Q += (G - n.Q) / n.N
-        G = n.reward + gamma * G
+--8<-- "week5_mcts.py"
 ```
 
+Output:
 
-## Open source tools
+```text
+value estimate at leaves: share of root visits for actions (+1, +2, -1)
+    10 simulations: [0.3 0.7 0. ]
+    50 simulations: [0.16 0.82 0.02]
+   200 simulations: [0.1  0.88 0.02]
+zero value at leaves: share of root visits for actions (+1, +2, -1)
+    10 simulations: [0.4 0.3 0.3]
+    50 simulations: [0.36 0.32 0.32]
+   200 simulations: [0.1 0.8 0.1]
+```
 
-- [mctx](https://github.com/google-deepmind/mctx): JAX MCTS library with MuZero-style search.
-- [LightZero](https://github.com/opendilab/LightZero): MuZero and EfficientZero family implementations ([arXiv:2310.08348](https://arxiv.org/abs/2310.08348)).
-- [TD-MPC2](https://github.com/nicklashansen/tdmpc2): official code and checkpoints.
+With a value estimate at the leaves, 10 simulations already put most visits on \(+2\), overriding
+the prior. With zero at the leaves, every shallow path looks the same (each step costs 1), so the
+visits follow the prior and the exploration term until the tree is deep enough to reach the goal,
+which takes about 200 simulations here. Training the prior towards the visit distribution would
+move it from \(+1\) towards \(+2\).
 
+## Practice problems
+
+??? question "Problem 1: a value estimate that is wrong"
+    Replace the value function in `week5_mcts.py` with one that is too optimistic about states left
+    of the start (for example, add 5 to the value of every negative position).
+
+    1. Predict how the root visit distribution changes for 10 and 200 simulations.
+    2. Run it and explain the result in terms of selection and backup.
+    3. Explain why the agent's own training data would eventually correct this error, and which of
+       the three training targets would do so.
+
+??? question "Problem 2: choosing an agent for a task"
+    Three tasks: (a) a board game with 50 legal moves and a fast computer at decision time; (b) a
+    seven-joint robot arm controlled at 50 Hz; (c) a visual navigation task where a human operator
+    must inspect what the agent expects to see.
+
+    For each task, choose among learning in imagination, tree search over a learned model, and
+    latent MPC with a terminal value. Justify each choice with one property of the task and one
+    property of the method, and name the main risk of your choice.
 
 ## Summary
 
-- A value-equivalent model only needs to be right about what matters for decisions (rewards,
-  values, policies), so it can skip reconstructing observations.
-- MuZero learns representation, dynamics and prediction functions, trains them by unrolling on real
-  trajectories against reward, value and search-policy targets, and plans with MCTS (pUCT
-  selection, expansion with learned networks, value backup).
-- EfficientZero adds a self-supervised consistency loss, value prefix and off-policy correction to
-  reach super-human Atari 100k performance from about two hours of play.
-- TD-MPC plans continuous actions with MPPI in a latent space trained by consistency, reward and TD
-  losses, and uses a learned terminal value to look beyond a short horizon. TD-MPC2 scales this to
-  a 317M-parameter multitask agent.
-- Dreamer, MuZero and TD-MPC2 differ mainly in reconstruction (yes or no) and in amortised versus
-  search-based action selection.
-
+- A value-equivalent model only needs to be right about what decisions need (rewards, values,
+  policies), so it can skip reconstructing observations. The cost is a weaker learning signal when
+  rewards are sparse.
+- Tree search over a learned model uses an encoder, latent dynamics and a prediction head trained by
+  unrolling on real trajectories against reward, value and search-policy targets.
+- Each simulation selects by pUCT, expands with one model call, and backs up the return using the
+  predicted value instead of a rollout. Visit counts improve on the prior and become its training
+  target.
+- A consistency loss against a slowly updated target encoder gives a dense learning signal without
+  reconstruction.
+- For continuous actions, a sampling planner over a short horizon with a learned terminal value
+  plans in latent space; the terminal value carries the long-term information.
 
 ## Check your understanding
 
-??? question "What is the main advantage of a value-equivalent model over a reconstructive one?"
-    It spends capacity only on features relevant to reward, value and policy, rather than on every pixel.
+??? question "What is the main advantage of a value-equivalent model over a reconstructing one?"
+    It spends its capacity only on what affects rewards, values and good actions, rather than on
+    every detail of the observation.
 
-??? question "Why does TD-MPC use a learned value function at the end of its planning horizon?"
-    It lets a short planning horizon account for rewards beyond the horizon, keeping planning cheap while still being far-sighted.
+??? question "Why can tree search over a learned model stop at a leaf instead of simulating to the end of the game?"
+    The prediction head gives a value estimate at the leaf, which stands in for the return of the
+    rest of the game.
 
-??? question "Why can MuZero's MCTS stop at a leaf instead of simulating to the end of the game?"
-    The prediction function supplies a value estimate \(v\) at the leaf, which stands in for the rest of the game.
-
+??? question "Why does latent MPC use a learned value at the end of its planning horizon?"
+    It lets a short, cheap and accurate horizon account for rewards beyond the horizon.
 
 ## Quiz
 
-Ten multiple-choice questions. Choose the single best answer, then expand the answer box to check.
+Ten multiple-choice questions. Choose the single best answer, then expand the answer box to check
+your reasoning against the feedback for every option.
 
-**Q1.** What does it mean for a learned model to be value-equivalent to the real environment?
+**Q1.** Two models are learned for a video game with a busy animated background. Model X reconstructs frames almost perfectly but blurs the small ball. Model Y produces no images but predicts rewards and values accurately. Which is more useful for choosing actions?
 
-- A. Its hidden states can be decoded exactly into observations
-- B. It produces the same value-relevant predictions (rewards, Bellman backups) as the real environment, even if its states differ
-- C. It has the same number of parameters as the value function
-- D. It predicts values but not rewards
-
-??? success "Answer"
-    **B.** Value equivalence concerns agreement on what matters for decisions, not on observations
-    (A). MuZero predicts rewards too (D).
-
-**Q2.** Which MuZero function maps a hidden state and action to a reward and next hidden state?
-
-- A. The representation function \(h_\theta\)
-- B. The prediction function \(f_\theta\)
-- C. The dynamics function \(g_\theta\)
-- D. The decoder
+- A. X, because a reconstructed frame contains more information than a value
+- B. Y, because it predicts what decisions depend on accurately
+- C. Neither, because a planner needs both pixel predictions and rewards
+- D. X, because a planner must simulate observations to look ahead
 
 ??? success "Answer"
-    **C.** \(g_\theta\) is the learned transition. \(h_\theta\) encodes observations and \(f_\theta\)
-    outputs policy and value. MuZero has no decoder (D).
+    **B.** Decisions depend on rewards and values. Y gets them right; X spends its capacity on the
+    background and blurs the one object that matters.
 
-**Q3.** What is the policy target used to train MuZero's prediction function?
+    - A: More information in the frame is not more useful information; the ball is the relevant
+      detail, and X loses it.
+    - C: A value-equivalent model plans without pixels; tree search needs only latent states,
+      rewards, values and priors.
+    - D: Looking ahead requires predicting latent states and rewards, not observations.
 
-- A. The MCTS visit-count distribution at the root when that action was chosen
-- B. A uniform distribution over actions
-- C. Actions from human expert games
-- D. The greedy action under the reward model
+**Q2.** An agent whose model is trained only on reward, value and policy targets learns very slowly in a game where a reward arrives once every few thousand steps. Which explanation and remedy fit best?
 
-??? success "Answer"
-    **A.** Search produces an improved policy, which the network is trained to imitate; the network
-    then guides future search. No human data is used (C).
-
-**Q4.** In the pUCT selection rule, what does the term \(c \cdot P(s,a)\sqrt{\sum_b N(s,b)}/(1+N(s,a))\) encourage?
-
-- A. Always picking the action with the highest observed reward
-- B. Avoiding actions the prior network likes
-- C. Ending the simulation early
-- D. Exploring actions that the prior rates highly but that have been visited rarely
+- A. The search tree is too shallow; run more simulations per move
+- B. The latent gets little learning signal; add a consistency loss
+- C. The policy prior is too confident; add an entropy bonus to the prior
+- D. The discount factor is too small; raise it closer to one
 
 ??? success "Answer"
-    **D.** The bonus grows with the prior and shrinks as an action's own visit count rises,
-    balancing exploration against the exploitation term \(Q(s,a)\).
+    **B.** With rare rewards, the targets that shape the latent are mostly uninformative. Matching
+    predicted latents to encodings of real future observations gives a signal at every step without
+    reconstruction.
 
-**Q5.** When MuZero's search reaches a new leaf, how does it estimate the value of that leaf?
+    - A: More simulations search a poor model more thoroughly; they do not make the latent learn
+      faster.
+    - C: Prior confidence affects exploration in the search, not the amount of signal reaching the
+      latent.
+    - D: The discount affects how far ahead values look, but it cannot create signal where rewards
+      are absent.
 
-- A. By running random rollouts to the end of the game
-- B. By using the value \(v\) output by the prediction function
-- C. By decoding the hidden state to an image and asking a human
-- D. By assuming the value is zero
+**Q3.** With \(c = 1\), action X has \(\bar Q = 0.5\), \(N = 10\), \(\rho = 0.2\) and action Y has \(\bar Q = 0.4\), \(N = 1\), \(\rho = 0.6\). Which does pUCT select, and why?
 
-??? success "Answer"
-    **B.** As in AlphaZero, a learned value replaces rollouts, so each simulation needs only one
-    call to the dynamics and prediction networks.
-
-**Q6.** Which addition in EfficientZero most directly restores a dense training signal for the hidden states without reconstructing pixels?
-
-- A. A larger number of MCTS simulations
-- B. A self-supervised consistency loss between predicted hidden states and encodings of real future observations
-- C. Removing the value head
-- D. Training on 200 million frames
+- A. Y, because a high prior and few visits give it a large bonus
+- B. X, because its mean value is the higher of the two actions
+- C. X, because it has been visited more and is therefore more reliable
+- D. Neither, because the two scores come out exactly equal here
 
 ??? success "Answer"
-    **B.** The SimSiam-style consistency loss supervises every unrolled step, even when rewards are
-    sparse. More simulations (A) improve search but not representation learning, and EfficientZero's
-    point was using far less data (D).
+    **A.** X scores \(0.5 + 0.2 \times \sqrt{11}/11 \approx 0.56\); Y scores
+    \(0.4 + 0.6 \times \sqrt{11}/2 \approx 1.40\).
 
-**Q7.** Why is MCTS a poor fit for a robot arm with 7 continuous joint torques?
+    - B: The mean value is only the first term; the exploration term dominates here.
+    - C: A high visit count shrinks X's exploration bonus; pUCT does not reward visit counts
+      directly.
+    - D: The scores are 0.56 and 1.40, so they are not equal.
 
-- A. MCTS needs a reward function
-- B. MCTS cannot use a learned model
-- C. Tree search branches over a small discrete action set, which a continuous 7-D action space does not provide
-- D. MCTS cannot use a value function
+**Q4.** A game lasts 200 moves, and the search runs 50 simulations per move. How can the search judge positions without playing to the end of the game?
 
-??? success "Answer"
-    **C.** Continuous actions give infinitely many branches. (Variants such as Sampled MuZero
-    sample actions to search over, but sampling-based MPC is the more common choice.) The other
-    options are false: MCTS uses rewards, learned models and values.
-
-**Q8.** In TD-MPC, what role does the terminal term \(\gamma^H Q_\theta(z_{t+H}, a_{t+H})\) play?
-
-- A. It accounts for rewards beyond the planning horizon, so a short horizon can still be far-sighted
-- B. It replaces the reward model inside the horizon
-- C. It reconstructs the observation at time \(t+H\)
-- D. It sets the exploration noise of MPPI
+- A. A predicted value at each leaf stands in for the rest of the game
+- B. The dynamics function is unrolled to the end of the game at each leaf
+- C. The visit counts at the root estimate the final outcome directly
+- D. The reward predicted at the leaf already includes all later rewards
 
 ??? success "Answer"
-    **A.** The learned value summarises the future after \(H\) steps, letting the planner keep \(H\)
-    small for speed and accuracy.
+    **A.** At expansion the prediction head returns \(v\), an estimate of the return from that state,
+    which is backed up in place of a rollout.
 
-**Q9.** How does MPPI differ from CEM when refitting the sampling distribution?
+    - B: Unrolling to the end at every leaf would cost far more than 50 model calls, and would
+      compound error over many steps.
+    - C: Visit counts express which actions the search preferred; they are not an outcome estimate.
+    - D: The reward head predicts the immediate reward of one transition, not the sum of all later
+      rewards.
 
-- A. MPPI uses gradients of the model; CEM does not
-- B. MPPI only samples one action sequence
-- C. MPPI requires discrete actions
-- D. MPPI uses a softmax-weighted average of all samples by their scores; CEM refits to a hard top-\(K\) elite set
+**Q5.** During training the model is unrolled for five steps using the actions that the agent actually took. Why those actions, rather than actions sampled from the current prior?
 
-??? success "Answer"
-    **D.** Both are sampling-based and gradient-free; MPPI uses soft weights instead of a hard
-    cut-off.
-
-**Q10.** Which statement about Dreamer, MuZero and TD-MPC2 is correct?
-
-- A. Only Dreamer trains its world model to reconstruct observations; MuZero and TD-MPC2 do not
-- B. All three choose actions with a search at every step
-- C. None of them uses a learned value function
-- D. MuZero is designed for continuous actions and TD-MPC2 for discrete actions
+- A. Sampled actions would make the latent states too different from each other
+- B. Using recorded actions avoids running the expensive tree search again
+- C. The prior is not trained yet, so its actions would be close to random
+- D. Rewards and returns to match are known only for the actions actually taken
 
 ??? success "Answer"
-    **A.** Dreamer has a decoder; the other two are decoder-free. Dreamer uses an amortised actor
-    (B is false), all three use learned values (C), and MuZero targets discrete actions while
-    TD-MPC2 targets continuous ones (D reverses them).
+    **D.** The targets (observed rewards, bootstrapped returns, search policies) come from the real
+    trajectory, so they exist only for the action sequence that produced it.
 
+    - A: Diversity of latent states is not the concern; the issue is whether a target exists.
+    - B: Training does not run the search either way; the search policy targets were recorded when
+      the agent acted.
+    - C: Even with a perfect prior, sampled actions would lack observed outcomes to train against.
+
+**Q6.** In the runnable example with zero value at the leaves, the root visits after 50 simulations are spread almost evenly. What is the best explanation?
+
+- A. The prior is too weak to influence the search with so few simulations
+- B. Shallow paths cannot reach the goal, so each looks equally costly
+- C. The exploration constant is too small for the search to try all actions
+- D. Zero values make the dynamics function return the same next state
+
+??? success "Answer"
+    **B.** Every step costs 1 until the goal is reached. Without a value estimate, paths that stop
+    short of the goal all have similar returns, so nothing distinguishes the actions until the tree
+    reaches the goal.
+
+    - A: The prior does influence the search; it favours \(+1\), which is why that action gets the
+      most visits when values give no guidance.
+    - C: All three actions are visited, so exploration is not the limitation.
+    - D: The leaf value does not affect the dynamics; next states still differ for each action.
+
+**Q7.** After each search, the policy prior is trained towards the root visit distribution. Why does this improve the agent?
+
+- A. Search improves on the prior, so the prior moves towards it
+- B. Matching the visits makes the prior uniform, which maximises exploration
+- C. The visits record the actual rewards, so the prior learns the reward function
+- D. Training on visits removes the need to run search when the agent acts
+
+??? success "Answer"
+    **A.** Search looks ahead with the model and corrects the prior, so the visit distribution is an
+    improved policy. Distilling it makes the next search start from better guesses.
+
+    - B: Visit distributions concentrate on good actions; they are far from uniform.
+    - C: Visits record search preferences, not rewards; rewards are learned by the reward head.
+    - D: The agent still searches when acting; the improved prior makes the search more efficient.
+
+**Q8.** A seven-joint robot arm takes continuous torque commands. Why is tree search with pUCT not used directly on its actions?
+
+- A. A tree search needs a model that reconstructs camera images
+- B. Torques have no reward signal, so values cannot be backed up
+- C. The tree needs a short list of actions to branch over
+- D. Continuous actions make the latent dynamics non-differentiable
+
+??? success "Answer"
+    **C.** pUCT chooses among a small set of discrete edges at each node. A continuous action space
+    cannot be enumerated, so sampling-based MPC is used instead.
+
+    - A: Tree search over a learned model needs no reconstruction at all.
+    - B: Reward depends on the arm's state, not on whether actions are discrete; values can be
+      backed up for any action type.
+    - D: Continuous actions are, if anything, easier to differentiate through; differentiability is
+      not the obstacle.
+
+**Q9.** A latent MPC planner with horizon \(H = 5\) cannot solve a task whose reward arrives only about 60 steps after the start. Which change addresses this most directly?
+
+- A. Raise the horizon to 60, so the planner sees the reward directly
+- B. Sample many more candidate sequences in each planner iteration
+- C. Add a learned terminal value at the end of the 5-step horizon
+- D. Add a decoder, so the planner can compare predicted images
+
+??? success "Answer"
+    **C.** A terminal value trained by TD learning ranks the end states of short plans by their
+    long-term prospects, which is what the planner is missing.
+
+    - A: A 60-step horizon multiplies planning cost and compounds model error over 60 steps.
+    - B: More samples cannot help when every candidate has the same predicted return of zero.
+    - D: Predicted images do not tell the planner which state is closer to the distant reward.
+
+**Q10.** A consistency loss makes predicted latents match encodings of real future observations produced by a slowly updated target encoder that receives no gradient. What does the slow, gradient-free target prevent?
+
+- A. It prevents the dynamics from overfitting to the observed rewards
+- B. It prevents the consistency loss from needing any future observations
+- C. It prevents the encoder from ever changing during training
+- D. It prevents chasing a moving target and a trivial constant latent
+
+??? success "Answer"
+    **D.** If the target were optimised by the same loss, mapping every observation to one constant
+    latent would satisfy it perfectly. A slow, gradient-free target keeps the target stable and
+    removes that shortcut.
+
+    - A: Reward overfitting is unrelated; the target encoder concerns the latent consistency loss.
+    - B: The loss still needs the real future observations; they are what the target encoder encodes.
+    - C: The online encoder still learns, and the target follows it slowly.
+
+## Open source tools
+
+- [mctx](https://github.com/google-deepmind/mctx): a JAX library for tree search with learned
+  models.
+- [LightZero](https://github.com/opendilab/LightZero): implementations of tree search over learned
+  models, including the consistency-loss variant.
+- [TD-MPC2](https://github.com/nicklashansen/tdmpc2): official code and checkpoints for latent MPC
+  with a terminal value.
 
 ## Further reading
 
-- [Schrittwieser et al. (2019), *Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model* (MuZero)](https://arxiv.org/abs/1911.08265)
-- [Ye et al. (2021), *Mastering Atari Games with Limited Data* (EfficientZero)](https://arxiv.org/abs/2111.00210)
-- [Hansen, Wang and Su (2022), *Temporal Difference Learning for Model Predictive Control* (TD-MPC)](https://arxiv.org/abs/2203.04955)
-- [Hansen, Su and Wang (2023), *TD-MPC2: Scalable, Robust World Models for Continuous Control*](https://arxiv.org/abs/2310.16828)
+- [Schrittwieser et al. (2020), *Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model*](https://arxiv.org/abs/1911.08265)
+- [Grimm et al. (2020), *The Value Equivalence Principle for Model-Based Reinforcement Learning*](https://arxiv.org/abs/2011.03506)
+- [Ye et al. (2021), *Mastering Atari Games with Limited Data*](https://arxiv.org/abs/2111.00210)
+- [Hansen, Su and Wang (2024), *TD-MPC2: Scalable, Robust World Models for Continuous Control*](https://arxiv.org/abs/2310.16828)
