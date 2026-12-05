@@ -283,6 +283,38 @@ def week7():
     f.save()
 
 
+def week8():
+    f = Fig("w8-uses", 900, 330, "Three ways to use an action-conditioned video model",
+            "Left: as a simulator in which a policy acts and learns. Middle: as a planner that generates "
+            "a video of the task being done, from which an inverse dynamics model recovers the actions. "
+            "Right: as a scorer that imagines the outcome of candidate action sequences, as in MPC.")
+    cols = [(20, "1. Simulator"), (320, "2. Video plan"), (620, "3. Scorer of plans")]
+    for x, t in cols:
+        f.text(x + 130, 30, t, 16, colour="#1f2937")
+    # simulator
+    f.box(40, 60, 220, 44, "policy π_ψ", "orange", size=15)
+    f.box(40, 170, 220, 44, "video model", "teal", size=15)
+    f.arrow(110, 104, 110, 170, "grey", label="action", lx=100, ly=140, anchor="end")
+    f.arrow(190, 170, 190, 104, "grey", label="next frames", lx=200, ly=140, anchor="start")
+    f.text(150, 250, "the policy learns from", 14, colour="#6b7280")
+    f.text(150, 270, "generated experience", 14, colour="#6b7280")
+    # video plan
+    f.box(340, 60, 220, 44, "frame + text goal", "blue", size=15)
+    f.box(340, 140, 220, 44, "video model", "teal", size=15)
+    f.box(340, 220, 220, 44, "inverse dynamics", "purple", size=15)
+    f.arrow(450, 104, 450, 140, "grey")
+    f.arrow(450, 184, 450, 220, "grey", label="frames x_1 … x_H", lx=460, ly=206, anchor="start")
+    f.arrow(450, 264, 450, 300, "grey", label="actions", lx=460, ly=290, anchor="start")
+    # scorer
+    f.box(640, 60, 220, 44, "candidate actions", "orange", size=15)
+    f.box(640, 140, 220, 44, "video model", "teal", size=15)
+    f.box(640, 220, 220, 44, "score against goal", "purple", size=15)
+    f.arrow(750, 104, 750, 140, "grey")
+    f.arrow(750, 184, 750, 220, "grey", label="imagined frames", lx=760, ly=206, anchor="start")
+    f.arrow(750, 264, 750, 300, "grey", label="best first action", lx=760, ly=290, anchor="start")
+    f.save()
+
+
 if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or [n for n in dir() if n.startswith("week")]:

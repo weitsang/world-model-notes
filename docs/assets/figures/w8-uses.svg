@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" role="img" aria-labelledby="t-w8-uses d-w8-uses" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w8-uses">Three ways to use an action-conditioned video model</title>
+<desc id="d-w8-uses">Left: as a simulator in which a policy acts and learns. Middle: as a planner that generates a video of the task being done, from which an inverse dynamics model recovers the actions. Right: as a scorer that imagines the outcome of candidate action sequences, as in MPC.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="900" height="330" fill="#ffffff"/>
+<text x="150" y="30" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="normal">1. Simulator</text>
+<text x="450" y="30" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="normal">2. Video plan</text>
+<text x="750" y="30" font-size="16" text-anchor="middle" fill="#1f2937" font-weight="normal">3. Scorer of plans</text>
+<rect x="40" y="60" width="220" height="44" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="150.0" y="87.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">policy π<tspan baseline-shift="sub" font-size="75%">ψ</tspan></text>
+<rect x="40" y="170" width="220" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="150.0" y="197.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">video model</text>
+<line x1="110" y1="104" x2="110" y2="170" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="100" y="140" font-size="14" text-anchor="end" fill="#52606d" font-weight="normal">action</text>
+<line x1="190" y1="170" x2="190" y2="104" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="200" y="140" font-size="14" text-anchor="start" fill="#52606d" font-weight="normal">next frames</text>
+<text x="150" y="250" font-size="14" text-anchor="middle" fill="#6b7280" font-weight="normal">the policy learns from</text>
+<text x="150" y="270" font-size="14" text-anchor="middle" fill="#6b7280" font-weight="normal">generated experience</text>
+<rect x="340" y="60" width="220" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="450.0" y="87.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">frame + text goal</text>
+<rect x="340" y="140" width="220" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="450.0" y="167.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">video model</text>
+<rect x="340" y="220" width="220" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="450.0" y="247.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">inverse dynamics</text>
+<line x1="450" y1="104" x2="450" y2="140" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<line x1="450" y1="184" x2="450" y2="220" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="460" y="206" font-size="14" text-anchor="start" fill="#52606d" font-weight="normal">frames x<tspan baseline-shift="sub" font-size="75%">1</tspan> … x<tspan baseline-shift="sub" font-size="75%">H</tspan></text>
+<line x1="450" y1="264" x2="450" y2="300" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="460" y="290" font-size="14" text-anchor="start" fill="#52606d" font-weight="normal">actions</text>
+<rect x="640" y="60" width="220" height="44" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="750.0" y="87.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">candidate actions</text>
+<rect x="640" y="140" width="220" height="44" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="750.0" y="167.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">video model</text>
+<rect x="640" y="220" width="220" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="750.0" y="247.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">score against goal</text>
+<line x1="750" y1="104" x2="750" y2="140" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<line x1="750" y1="184" x2="750" y2="220" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="760" y="206" font-size="14" text-anchor="start" fill="#52606d" font-weight="normal">imagined frames</text>
+<line x1="750" y1="264" x2="750" y2="300" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<text x="760" y="290" font-size="14" text-anchor="start" fill="#52606d" font-weight="normal">best first action</text>
+</svg>
