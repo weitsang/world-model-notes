@@ -116,6 +116,43 @@ def week3():
     f.save()
 
 
+
+def week4():
+    f = Fig("w4-loop", 800, 250, "The three processes of an agent that learns in imagination",
+            "The agent acts in the environment and stores experience in a replay buffer; the world model "
+            "is trained on replayed sequences; the actor and critic are trained on trajectories imagined "
+            "by the world model; the improved actor is used to act.")
+    f.box(20, 60, 220, 100, ["1. act", "run the actor in the real", "environment; store (o, a, r)"], "blue", size=16)
+    f.box(290, 60, 220, 100, ["2. learn the model", "train encoder, dynamics,", "decoder, reward on replay"], "teal", size=16)
+    f.box(560, 60, 220, 100, ["3. learn behaviour", "imagine H steps from", "posterior states; train actor, critic"], "orange", size=16)
+    f.arrow(240, 110, 290, 110, "grey")
+    f.arrow(510, 110, 560, 110, "grey")
+    f.path("M 670 160 L 670 215 L 130 215 L 130 162", "orange")
+    f.text(400, 238, "the improved actor collects the next real data", 14, colour="#c2410c")
+    f.text(400, 35, "the three processes can run in parallel", 14, colour="#52606d")
+    f.save()
+
+    f = Fig("w4-imagine", 800, 300, "An imagined trajectory and its training signals",
+            "From a latent state inferred from real data, the actor chooses actions and the prior predicts "
+            "the next latent states. The reward head gives imagined rewards and the critic gives values; "
+            "together they form lambda-returns that train the critic and the actor. No images are decoded.")
+    xs = [80, 240, 400, 560, 720]
+    labels = ["(h_0, z_0)", "(h_1, z_1)", "(h_2, z_2)", "…", "(h_H, z_H)"]
+    for i, (x, lab) in enumerate(zip(xs, labels)):
+        f.box(x - 50, 110, 100, 50, lab, "blue" if i == 0 else "teal", size=15)
+        if i:
+            f.arrow(xs[i - 1] + 50, 135, x - 50, 135, "teal", "a ~ π_ψ" if i < 4 else "", ly=122, size=13)
+    f.text(20, 95, "from real data (posterior)", 14, anchor="start", colour="#2563eb")
+    for x in xs[:-1]:
+        f.arrow(x, 160, x, 200, "grey")
+        f.text(x, 220, "r̂, v_ξ", 14)
+    f.arrow(720, 160, 720, 200, "grey")
+    f.text(720, 220, "v_ξ (bootstrap)", 14)
+    f.box(160, 240, 480, 46, ["λ-returns: targets for the critic and the signal for the actor"], "purple", size=15)
+    f.text(400, 60, "imagined with the prior: no observations, no decoded images", 15, colour="#0f766e")
+    f.save()
+
+
 if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or [n for n in dir() if n.startswith("week")]:
