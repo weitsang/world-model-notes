@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" width="780" height="300" role="img" aria-labelledby="t-w1-loop d-w1-loop" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w1-loop">Acting in the world and imagining with a world model</title>
+<desc id="d-w1-loop">The agent sends an action to the environment and receives an observation and reward. The same agent can instead send a candidate action to its world model, which returns a predicted next state and reward without touching the environment.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="780" height="300" fill="#ffffff"/>
+<rect x="300" y="110" width="160" height="80" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="380.0" y="145.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">Agent</text>
+<text x="380.0" y="166.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">policy or planner</text>
+<rect x="560" y="110" width="170" height="80" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="645.0" y="145.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">Environment</text>
+<text x="645.0" y="166.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">true P(s&#x27;|s,a)</text>
+<rect x="30" y="110" width="170" height="80" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="115.0" y="145.2" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">World model</text>
+<text x="115.0" y="166.0" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">learned p<tspan baseline-shift="sub" font-size="75%">θ</tspan>(s&#x27;|s,a)</text>
+<line x1="460" y1="135" x2="560" y2="135" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<text x="510.0" y="125" font-size="14" text-anchor="middle" fill="#2563eb" font-weight="normal">a<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="560" y1="168" x2="460" y2="168" stroke="#2563eb" stroke-width="2.5" marker-end="url(#head-blue)"/>
+<text x="510.0" y="190" font-size="14" text-anchor="middle" fill="#2563eb" font-weight="normal">o<tspan baseline-shift="sub" font-size="75%">t+1</tspan>, r<tspan baseline-shift="sub" font-size="75%">t</tspan></text>
+<line x1="300" y1="135" x2="200" y2="135" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="250.0" y="125" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">candidate a</text>
+<line x1="200" y1="168" x2="300" y2="168" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="250.0" y="190" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">predicted ŝ&#x27;, r̂</text>
+<text x="645" y="70" font-size="15" text-anchor="middle" fill="#2563eb" font-weight="normal">acting: costs real time and risk</text>
+<text x="125" y="70" font-size="15" text-anchor="middle" fill="#c2410c" font-weight="normal">imagining: costs computation only</text>
+<text x="380" y="260" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">A model-based agent can ask &quot;what happens if I do a?&quot; before acting.</text>
+</svg>

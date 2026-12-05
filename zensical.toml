@@ -56,6 +56,8 @@ pygments_lang_class = true
 [project.markdown_extensions.pymdownx.details]
 
 [project.markdown_extensions.pymdownx.snippets]
+base_path = ["docs/examples"]
+check_paths = true
 
 [project.markdown_extensions.pymdownx.tabbed]
 alternate_style = true

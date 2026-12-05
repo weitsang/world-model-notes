@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="800" height="250" role="img" aria-labelledby="t-w4-loop d-w4-loop" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w4-loop">The three processes of an agent that learns in imagination</title>
+<desc id="d-w4-loop">The agent acts in the environment and stores experience in a replay buffer; the world model is trained on replayed sequences; the actor and critic are trained on trajectories imagined by the world model; the improved actor is used to act.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="800" height="250" fill="#ffffff"/>
+<rect x="20" y="60" width="220" height="100" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="130.0" y="94.8" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">1. act</text>
+<text x="130.0" y="115.6" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">run the actor in the real</text>
+<text x="130.0" y="136.4" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">environment; store (o, a, r)</text>
+<rect x="290" y="60" width="220" height="100" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="400.0" y="94.8" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">2. learn the model</text>
+<text x="400.0" y="115.6" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">train encoder, dynamics,</text>
+<text x="400.0" y="136.4" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">decoder, reward on replay</text>
+<rect x="560" y="60" width="220" height="100" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="670.0" y="94.8" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="bold">3. learn behaviour</text>
+<text x="670.0" y="115.6" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">imagine H steps from</text>
+<text x="670.0" y="136.4" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">posterior states; train actor, critic</text>
+<line x1="240" y1="110" x2="290" y2="110" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<line x1="510" y1="110" x2="560" y2="110" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<path d="M 670 160 L 670 215 L 130 215 L 130 162" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<text x="400" y="238" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">the improved actor collects the next real data</text>
+<text x="400" y="35" font-size="14" text-anchor="middle" fill="#52606d" font-weight="normal">the three processes can run in parallel</text>
+</svg>

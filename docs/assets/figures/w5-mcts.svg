@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="900" height="380" role="img" aria-labelledby="t-w5-mcts d-w5-mcts" font-family="Arial, Helvetica, sans-serif">
+<title id="t-w5-mcts">One simulation of tree search over a learned model</title>
+<desc id="d-w5-mcts">Selection follows the pUCT rule from the root to a leaf. Expansion calls the learned dynamics once to get a reward and next latent, and the prediction head to get a prior and a value. Backup propagates the return back to the root, updating visit counts and mean values.</desc>
+<defs><marker id="head-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker><marker id="head-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="head-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="head-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<rect width="900" height="380" fill="#ffffff"/>
+<circle cx="400" cy="50" r="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="400" y="55.25" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="normal">z<tspan baseline-shift="super" font-size="75%">0</tspan></text>
+<circle cx="220" cy="150" r="22" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="220" y="154.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z&#x27;</text>
+<line x1="378.4" y1="74" x2="234.4" y2="128" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<circle cx="400" cy="150" r="22" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="400" y="154.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z&#x27;</text>
+<line x1="400.0" y1="74" x2="400.0" y2="128" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<circle cx="580" cy="150" r="22" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="580" y="154.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z&#x27;</text>
+<line x1="421.6" y1="74" x2="565.6" y2="128" stroke="#52606d" stroke-width="2.5" marker-end="url(#head-grey)"/>
+<circle cx="330" cy="250" r="22" fill="#ecfdf5" stroke="#0f766e" stroke-width="2"/>
+<text x="330" y="254.9" font-size="14" text-anchor="middle" fill="#1f2933" font-weight="normal">z&#x27;&#x27;</text>
+<line x1="395" y1="172" x2="340" y2="228" stroke="#c2410c" stroke-width="2.5" marker-end="url(#head-orange)"/>
+<circle cx="470" cy="250" r="22" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="470" y="254.55" font-size="13" text-anchor="middle" fill="#1f2933" font-weight="normal">new</text>
+<line x1="405" y1="172" x2="462" y2="228" stroke="#c2410c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-orange)"/>
+<text x="470" y="300" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">2. expansion: (r̂, z&#x27;&#x27;) = d<tspan baseline-shift="sub" font-size="75%">θ</tspan>(z&#x27;, a), then (ρ, v) from z&#x27;&#x27;</text>
+<text x="470" y="320" font-size="14" text-anchor="middle" fill="#c2410c" font-weight="normal">the value v replaces a rollout to the end of the episode</text>
+<text x="30" y="60" font-size="15" text-anchor="start" fill="#c2410c" font-weight="bold">1. selection</text>
+<text x="30" y="82" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal">argmax  Q̄ + c ρ √ΣN / (1 + N)</text>
+<path d="M 492 244 C 720 250, 700 40, 428 46" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#head-purple)"/>
+<text x="700" y="130" font-size="14" text-anchor="start" fill="#7c3aed" font-weight="normal">3. backup: G = r̂ + γ G</text>
+<text x="700" y="150" font-size="14" text-anchor="start" fill="#7c3aed" font-weight="normal">update N and Q̄ on the path</text>
+<text x="30" y="360" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal">Each simulation calls the learned model once; no observation is reconstructed.</text>
+</svg>
